@@ -1,0 +1,30 @@
+# openapi.yaml (excerpt) - then generate a type-safe client from it.
+openapi: 3.1.0
+info:
+  title: HolidayTours API
+  version: 1.0.0
+paths:
+  /destinations/{destinationID}/tours:
+    get:
+      parameters:
+        - name: destinationID
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Tours for a destination
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Tour' }
+components:
+  schemas:
+    Tour:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        durationDays: { type: integer }
+        priceCents: { type: integer }

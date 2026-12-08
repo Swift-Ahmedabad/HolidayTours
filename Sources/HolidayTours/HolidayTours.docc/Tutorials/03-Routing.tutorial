@@ -1,0 +1,228 @@
+@Tutorial(time: 40) {
+   @Intro(title: "HTTP in, JSON out: listing & creating the catalog") {
+      Expose your models as a JSON API. You'll build `RouteCollection`s for reading **and** creating resources, learn how Vapor maps HTTP methods and paths to handlers, and try every endpoint with `curl`. Because models conform to `Content`, returning them serializes to JSON automatically, and request bodies decode from JSON.
+
+      @Image(source: "chapter-03-routing", alt: "An HTTP envelope travelling a winding path past signposts toward a JSON document")
+   }
+
+   @Section(title: "The REST API you'll build") {
+      @ContentAndMedia {
+         REST maps **resources** (countries, destinations, tours) to URLs and **HTTP methods**. Your API is nested to express ownership:
+
+         - `GET /countries` → all countries *(public)*
+         - `GET /countries/:countryID` → one country *(public)*
+         - `GET /countries/:countryID/destinations` → destinations in a country *(public)*
+         - `GET /countries/:countryID/destinations/:destinationID` → one destination *(public)*
+         - `GET /countries/:countryID/destinations/:destinationID/tours` → tours *(Bearer token)*
+         - `GET /destinations/:destinationID/tours` → flat convenience form *(Bearer token)*
+         - `POST /countries` → create a country *(Bearer token, `201`)*
+         - `POST /countries/:countryID/destinations` → create a destination *(Bearer token, `201`)*
+         - `POST /countries/:countryID/destinations/:destinationID/tours` → create a tour *(Bearer token, `201`)*
+         - `POST /destinations/:destinationID/tours` → flat create form *(Bearer token, `201`)*
+
+         Conventions used throughout: `GET` is safe and returns `200 OK` (or `404 Not Found`); `POST` creates a resource and returns `201 Created` with its JSON; malformed input is `400 Bad Request`; a missing or invalid token is `401 Unauthorized`. **Ids are assigned by the server**, never sent in create bodies.
+
+         This chapter builds the routes *without* auth; Chapter 4 connects SQLite and seeds data for `req.db`, and Chapter 5 moves the protected routes behind the bearer-token middleware.
+      }
+      @Steps {
+         @Step {
+            Keep this map handy: `CountriesController` and `HolidayDestinationsController` put reads in `boot(routes:)` and expose `create` separately so Chapter 5 can protect writes while keeping reads public. `ToursController` puts both `GET` and `POST` in `boot(routes:)` because all tour routes will be protected together.
+
+            @Code(name: "APISurface.swift", file: "03-api-surface.swift")
+         }
+      }
+   }
+
+   @Section(title: "How Vapor routing works") {
+      @ContentAndMedia {
+         A **route** maps an HTTP method and path to an async handler returning `ResponseEncodable`. Path segments like `:countryID` are **parameters** read with `req.parameters.get(...)`. Throw `Abort(.notFound)` to return `404`. A `RouteCollection` groups related routes and registers them with `app.register(collection:)`. `routes.grouped("countries")` prefixes a path. Handlers can `throw`; Vapor converts `AbortError`s into HTTP responses. `GET`, `POST`, `PUT`, `PATCH`, and `DELETE` are all supported.
+
+         Fluent queries run against `req.db`. `Country.query(on: req.db).all()`, `Country.find(id, on: req.db)`, and `country.$destinations.query(on: req.db).all()` read; `model.create(on: req.db)` and `model.save(on:)` write. (You'll back `req.db` with SQLite in Chapter 4.)
+      }
+      @Steps {
+         @Step {
+            We'll register controllers from `routes(_ app:)`, add `POST` routes, and define request DTOs. Here are the routing pieces in isolation.
+
+            @Code(name: "RoutingBasics.swift", file: "03-routing-basics.swift")
+         }
+      }
+   }
+
+   @Section(title: "Listing countries") {
+      @ContentAndMedia {
+         `CountriesController` returns all countries and one country by id. `req.parameters.get("countryID", as: UUID.self)` parses the path segment into a `UUID`.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Controllers/CountriesController.swift`. Notice `boot(routes:)` registers only `GET` routes; `create(req:)` is wired up in `routes.swift`.
+
+            @Code(name: "CountriesController.swift", file: "03-countries-controller.swift")
+         }
+      }
+   }
+
+   @Section(title: "Holiday destinations for a country") {
+      @ContentAndMedia {
+         `HolidayDestinationsController` is nested under `countries/:countryID`. First find the country, then query its `@Children`. Return `404` if the country doesn't exist.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Controllers/HolidayDestinationsController.swift`.
+
+            @Code(name: "HolidayDestinationsController.swift", file: "03-destinations-controller.swift")
+         }
+      }
+   }
+
+   @Section(title: "Tours for a holiday destination") {
+      @ContentAndMedia {
+         `ToursController` lists and creates tours for a destination. We expose both a fully **nested** route (`/countries/:countryID/destinations/:destinationID/tours`) and a **flat** convenience route (`/destinations/:destinationID/tours`).
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Controllers/ToursController.swift`. Both `GET` and `POST` live inside `boot(routes:)`, since every tour endpoint shares the same auth policy in Chapter 5.
+
+            @Code(name: "ToursController.swift", file: "03-tours-controller.swift")
+         }
+      }
+   }
+
+   @Section(title: "Creating records with POST") {
+      @ContentAndMedia {
+         Decode a **request DTO** (`Content`) with `try req.content.decode(...)`. DTOs are `Codable` structs separate from the Fluent model: they avoid decoding `@Parent`/`@Children`, prevent clients from setting fields you don't want them to (like `id`), and avoid name clashes like `CreateCountry` vs the `CreateCountry` migration. Parent foreign keys come from the **URL path**, not the body.
+
+         Every create handler follows the same flow:
+
+         1. Find the parent (if any) and return `404` when it doesn't exist.
+         2. Decode the body and validate it (`400` on an empty `name`).
+         3. Build the model and `try await model.create(on: req.db)`. Fluent assigns the UUID here.
+         4. Return `201 Created` with `model.encodeResponse(status: .created, for: req)`.
+
+         Bodies:
+
+         - `POST /countries` → `{ "name": ..., "isoCode": ... }`
+         - `POST /countries/:countryID/destinations` → `{ "name": ..., "summary": ... }`
+         - `POST .../tours` (and the flat form) → `{ "name": ..., "details": ..., "durationDays": int, "priceCents": int }`
+
+         In Swift 6 mode these DTOs are `Sendable` `struct`s.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Controllers/CreateRequests.swift`.
+
+            @Code(name: "CreateRequests.swift", file: "03-create-requests.swift")
+         }
+         @Step {
+            The `create` actions are `func create(req: Request) async throws -> Response` on each controller; `ToursController` exposes both nested `create` and flat `createFlat`. They validate required fields, verify parents, and call `create(on:)`.
+
+            @Code(name: "CreateFlow.swift", file: "03-create-flow.swift")
+         }
+      }
+   }
+
+   @Section(title: "Register the routes") {
+      @ContentAndMedia {
+         Register each controller on `app`, then add the country and destination create handlers separately (`ToursController` already wires its `POST` routes inside `boot(routes:)`). Chapter 5 introduces the `authenticated` group and moves the protected routes onto it.
+      }
+      @Steps {
+         @Step {
+            Start with `routes.swift`: register each controller's `RouteCollection`.
+
+            @Code(name: "routes.swift", file: "03-routes-01.swift")
+         }
+         @Step {
+            Then add the country and destination create handlers on `app`. The new lines are highlighted.
+
+            @Code(name: "routes.swift", file: "03-routes-02.swift")
+         }
+      }
+   }
+
+   @Section(title: "Call the API") {
+      @ContentAndMedia {
+         Once SQLite and seed data are wired up in Chapter 4, start the server and exercise every endpoint. The server prints each request and its response status in the terminal.
+
+         > Tip: If you prefer a GUI or editor REST client, import `APIsCollection/HolidayTours.postman_collection.json` (with `HolidayTours.postman_environment.json`) into Postman, Insomnia, or Bruno, or open `APIsCollection/HolidayTours.http` in VS Code / JetBrains.
+      }
+      @Steps {
+         @Step {
+            Query countries.
+
+            @Code(name: "curl-countries.sh", file: "03-curl-countries.sh")
+         }
+         @Step {
+            Query holiday destinations for a country.
+
+            @Code(name: "curl-destinations.sh", file: "03-curl-destinations.sh")
+         }
+         @Step {
+            Query tours for a holiday destination. (Seeded data arrives in Chapter 4; the `Authorization` header is required once Chapter 5 adds auth.)
+
+            @Code(name: "curl-tours.sh", file: "03-curl-tours.sh")
+         }
+         @Step {
+            Create records with `POST`. Note the `id` in each `201` response: the server generated it. (The `Authorization` header is ignored until Chapter 5 enables auth middleware.)
+
+            @Code(name: "curl-create.sh", file: "03-curl-create.sh")
+         }
+      }
+   }
+
+   @Assessments {
+      @MultipleChoice {
+         Why does `HolidayTours` decode `CreateCountryRequest` and `CreateHolidayDestinationRequest` structs instead of decoding `Country` or `HolidayDestination` directly on `POST`?
+
+         @Choice(isCorrect: true) {
+            DTOs keep clients from supplying server-owned fields like `id` or `@Parent` wrappers, and avoid name collisions with migration types.
+
+            @Justification(reaction: "Exactly!") {
+               Separating request DTOs from Fluent `Model`s keeps your API contract clean, avoids decoding `@Parent`/`@Children` property wrappers, and prevents clients from injecting arbitrary primary or foreign keys.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because Fluent `Model` types do not conform to `Codable` or `Content`.
+
+            @Justification(reaction: "Not quite.") {
+               Our models do conform to `Content` (which includes `Codable`) so they can be encoded as JSON responses — we use DTOs specifically to control incoming `POST` payloads.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because Vapor can only decode structs, never classes.
+
+            @Justification(reaction: "Try again.") {
+               Vapor can decode classes too; DTOs are an intentional API design choice.
+            }
+         }
+      }
+
+      @MultipleChoice {
+         Why did `CountriesController.boot(routes:)` register `GET` routes while `routes.swift` registered `app.post("countries", use: countries.create)` separately?
+
+         @Choice(isCorrect: false) {
+            Because `RouteCollection.boot(routes:)` only supports `GET` requests.
+
+            @Justification(reaction: "Not quite.") {
+               `boot(routes:)` supports all HTTP methods — `ToursController.boot(routes:)` registers both `get` and `post`!
+            }
+         }
+
+         @Choice(isCorrect: true) {
+            So `GET /countries` can stay public on `app` while `POST /countries` can later move onto the `authenticated` route group in Chapter 5.
+
+            @Justification(reaction: "Spot on!") {
+               Every route registered inside a single `RouteCollection` shares the `RoutesBuilder` passed to `register(collection:)`. Keeping `create` separate makes it trivial to attach auth middleware only to writes.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because `POST` handlers cannot be async methods on a controller.
+
+            @Justification(reaction: "Try again.") {
+               Controller methods for any HTTP method can be `async throws`.
+            }
+         }
+      }
+   }
+}

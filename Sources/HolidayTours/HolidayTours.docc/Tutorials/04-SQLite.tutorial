@@ -1,0 +1,196 @@
+@Tutorial(time: 40) {
+   @Intro(title: "Making it stick: SQLite, Fluent & SQL") {
+      Wire your models to a **SQLite** database. You'll add `Fluent` and `FluentSQLiteDriver`, write **migrations** that create the `countries`, `holiday_destinations`, and `tours` tables, add a **seed** migration with example data, enable `autoMigrate()`, and then inspect and query the database with SQL.
+
+      @Image(source: "chapter-04-sqlite", alt: "Stacked database cylinders with a sprouting seed, a table grid and a SQL ribbon")
+   }
+
+   @Section(title: "Add Fluent & the SQLite driver") {
+      @ContentAndMedia {
+         **Fluent** is Vapor's ORM; `FluentSQLiteDriver` is the SQLite backend. SQLite is ideal for tutorials, local development, and small apps — it's a single file with no external server process. Swapping to PostgreSQL or MySQL later only changes the driver dependency and `app.databases.use(...)`.
+
+         Add two dependencies and two products.
+      }
+      @Steps {
+         @Step {
+            Start from the manifest you built in Chapter 1: Vapor only.
+
+            @Code(name: "Package.swift", file: "04-package-01.swift")
+         }
+         @Step {
+            Add Fluent and the SQLite driver as dependencies, link both products to the target, then resolve with `swift package resolve`. The new lines are highlighted.
+
+            @Code(name: "Package.swift", file: "04-package-02.swift")
+         }
+      }
+   }
+
+   @Section(title: "Create the tables with migrations") {
+      @ContentAndMedia {
+         A **migration** is a versioned schema change. `AsyncMigration` has `prepare(on:)` (apply) and `revert(on:)` (undo). The schema builder maps your model keys to columns:
+
+         - `.id()` adds a UUID primary key.
+         - `.field("name", .string, .required)` adds a `NOT NULL` text column.
+         - `.field("country_id", .uuid, .required, .references(Country.schema, .id))` adds a **foreign key**.
+         - `.unique(on: "iso_code")` adds a uniqueness constraint.
+
+         Migrations run in the order you call `app.migrations.add(...)`, so register parents before children. Fluent records applied migrations in the `_fluent_migrations` table, so restarting the server doesn't re-apply them.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Migrations/CreateCountry.swift`. It must run before `CreateHolidayDestination`, which references `countries`.
+
+            @Code(name: "CreateCountry.swift", file: "04-create-country.swift")
+         }
+         @Step {
+            Create `Sources/HolidayTours/Migrations/CreateHolidayDestination.swift`.
+
+            @Code(name: "CreateHolidayDestination.swift", file: "04-create-holiday-destination.swift")
+         }
+         @Step {
+            Create `Sources/HolidayTours/Migrations/CreateTour.swift`. It references `holiday_destinations`, which must already exist.
+
+            @Code(name: "CreateTour.swift", file: "04-create-tour.swift")
+         }
+      }
+   }
+
+   @Section(title: "Seed example data") {
+      @ContentAndMedia {
+         A **seed** migration inserts example rows. We use **stable UUIDs** so the tutorial's `curl` examples are reproducible; rows created through the API still get server-generated UUIDs.
+
+         Notice that `revert(on:)` deletes children before parents (`Tour` → `HolidayDestination` → `Country`) so foreign-key constraints are respected. Add as many countries, destinations, and tours as you like.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Migrations/SeedData.swift`.
+
+            @Code(name: "SeedData.swift", file: "04-seed-data.swift")
+         }
+      }
+   }
+
+   @Section(title: "Configure the database") {
+      @ContentAndMedia {
+         Register SQLite, add the migrations, and run them:
+
+         - `app.databases.use(.sqlite(.file(path)), as: .sqlite)` opens (or creates) the database file. The path comes from `DATABASE_PATH`, defaulting to `holiday-tours.sqlite`. Use `.sqlite(.memory)` for an in-memory database, e.g. in tests.
+         - `app.migrations.add(...)` queues migrations in order.
+         - `try await app.autoMigrate()` applies the pending ones at boot. In production you often remove it and run the `migrate` command once in your deploy step instead.
+      }
+      @Steps {
+         @Step {
+            Register the database and queue the migrations in `configure(_ app:)`.
+
+            @Code(name: "configure.swift", file: "04-configure-01.swift")
+         }
+         @Step {
+            Apply them at boot with `autoMigrate()`. The new line is highlighted. (In production, run the `migrate` command in your deploy step instead.)
+
+            @Code(name: "configure.swift", file: "04-configure-02.swift")
+         }
+         @Step {
+            Run the server. On startup Fluent logs each migration; `curl http://127.0.0.1:8080/countries` (and the `curl` scripts from Chapter 3) should now return seeded data.
+
+            @Code(name: "database-path.sh", file: "04-database-path.sh")
+         }
+      }
+   }
+
+   @Section(title: "Run migrations from the command line") {
+      @ContentAndMedia {
+         Vapor also exposes `migrate` subcommands, handy for deployment scripts where you don't want every boot to touch the schema.
+      }
+      @Steps {
+         @Step {
+            Apply or revert migrations explicitly from the terminal.
+
+            @Code(name: "migrate.sh", file: "04-migrate-command.sh")
+         }
+      }
+   }
+
+   @Section(title: "Query the data with SQL") {
+      @ContentAndMedia {
+         Because SQLite is a single file, you can open it with the `sqlite3` CLI and see exactly what Fluent wrote. UUIDs are stored as lowercase `TEXT`, so use lowercase ids in raw SQL. Try joins, aggregates, and `EXPLAIN QUERY PLAN` to watch an index change the plan.
+      }
+      @Steps {
+         @Step {
+            Inspect and query the database with the `sqlite3` CLI (install it first if it's missing).
+
+            @Code(name: "sqlite3.sh", file: "04-sqlite3.sh")
+         }
+      }
+   }
+
+   @Section(title: "Drop to raw SQL with SQLKit") {
+      @ContentAndMedia {
+         Fluent covers most queries, but sometimes you want SQL directly: CTEs, window functions, and reporting queries. Fluent's SQLite driver also exposes a `SQLDatabase`, so you can cast `req.db` and run `sql.raw(...)` with parameter bindings. Always bind user input instead of interpolating it into the query string.
+      }
+      @Steps {
+         @Step {
+            Add a small report route. (`SQLKit` is already in the dependency graph via `FluentSQLiteDriver`; add it as an explicit package dependency if your build can't find the module.)
+
+            @Code(name: "SQLKitReport.swift", file: "04-sqlkit.swift")
+         }
+      }
+   }
+
+   @Assessments {
+      @MultipleChoice {
+         Why must `CreateCountry()` be registered with `app.migrations.add(...)` before `CreateHolidayDestination()`?
+
+         @Choice(isCorrect: true) {
+            Because `holiday_destinations.country_id` has a foreign-key reference to `countries.id`, so the `countries` table must exist first.
+
+            @Justification(reaction: "That's right!") {
+               Fluent runs migrations in registration order. Creating parent tables before child tables guarantees foreign-key references resolve cleanly.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because Fluent sorts migration names alphabetically at runtime.
+
+            @Justification(reaction: "Not quite.") {
+               Fluent executes migrations in the exact order they are passed to `app.migrations.add(...)`.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because SQLite requires all tables without foreign keys to appear first alphabetically.
+
+            @Justification(reaction: "Try again.") {
+               Order is determined by `app.migrations.add(...)` order, and parent tables must exist before child tables reference them.
+            }
+         }
+      }
+
+      @MultipleChoice {
+         When writing a raw query with `SQLKit`, how should you pass user-supplied values into `sql.raw(...)`?
+
+         @Choice(isCorrect: false) {
+            Use plain Swift string interpolation like `"SELECT * FROM tours WHERE price_cents < \(maxPrice)"`.
+
+            @Justification(reaction: "Careful!") {
+               Raw string interpolation directly into SQL opens your app to SQL injection vulnerabilities.
+            }
+         }
+
+         @Choice(isCorrect: true) {
+            Use `SQLKit`'s `bind:` interpolation: `sql.raw("... WHERE price_cents < \(bind: maxPrice)")`.
+
+            @Justification(reaction: "Spot on!") {
+               `\(bind: ...)` creates a parameterized SQL binding so the database treats the value strictly as data, never executable SQL.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Cast the value to `UUID` first; integers do not need binding.
+
+            @Justification(reaction: "Not quite.") {
+               Always use `\(bind: ...)` for any dynamic parameter in `sql.raw(...)`.
+            }
+         }
+      }
+   }
+}

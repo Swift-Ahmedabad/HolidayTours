@@ -1,0 +1,180 @@
+@Tutorial(time: 35) {
+   @Intro(title: "Every request passes through: logging & auth") {
+      Intercept every request and response with **middleware**. You'll configure **logging**, build a custom `RequestLoggingMiddleware` and `BearerTokenAuthMiddleware`, register global middleware, add Vapor's built-in `CORSMiddleware`, and protect specific routes with a per-route group. Reads of countries and destinations stay public; **tours reads and all `POST` create routes are protected**.
+
+      @Image(source: "chapter-05-middleware", alt: "A request packet passing through translucent interceptor layers with lock and log icons")
+   }
+
+   @Section(title: "What is middleware (an interceptor)?") {
+      @ContentAndMedia {
+         **Middleware** wraps your route handler. Each middleware receives the `Request` and a `next` responder; it can inspect or modify the request, short-circuit (for example, reject with `401`), call `try await next.respond(to: request)`, and inspect or modify the `Response`. Middleware forms a **chain**.
+
+         Conform to `AsyncMiddleware` and implement `respond(to:chainingTo:)`. (There's also the simpler synchronous `Middleware`.) Because every request flows through it, middleware is ideal for **logging, auth, CORS, headers, metrics, tracing, and rate limiting**.
+
+         **Order matters.** `app.middleware.use(_:at: .beginning)` puts a middleware first on the way in (and last on the way out). Globally added middleware wraps everything; `app.grouped(...)` adds middleware to a subset of routes.
+      }
+      @Steps {
+         @Step {
+            We'll configure logging, add two custom middlewares and one built-in, then protect the tours and create routes. Here's the shape of a middleware in code.
+
+            @Code(name: "MiddlewareChain.swift", file: "05-middleware-chain.swift")
+         }
+      }
+   }
+
+   @Section(title: "Logger setup") {
+      @ContentAndMedia {
+         Vapor logs with **SwiftLog**. Your entry point already calls `LoggingSystem.bootstrap(from: &env)`, which installs a console logger whose level comes from the `LOG_LEVEL` environment variable (`trace`, `debug`, `info`, `notice`, `warning`, `error`, `critical`; default `info`).
+
+         - Use `app.logger` for app-wide messages and `req.logger` inside handlers or middleware. The request logger already carries Vapor's `request-id` metadata, which lets you correlate all log lines from one request.
+         - Add your own metadata with `logger[metadataKey: "key"] = "value"` or `logger.info("...", metadata: [...])`.
+         - Fluent logs every SQL query at `debug`, which is a great way to see what the ORM actually sends to SQLite.
+      }
+      @Steps {
+         @Step {
+            Add app-wide metadata in `configure(_ app:)`, and log from a route.
+
+            @Code(name: "logger-metadata.swift", file: "05-logger-metadata.swift")
+         }
+         @Step {
+            Run the server with different log levels and watch the output change.
+
+            @Code(name: "logging-setup.sh", file: "05-logging-setup.sh")
+         }
+      }
+   }
+
+   @Section(title: "Logging middleware") {
+      @ContentAndMedia {
+         `RequestLoggingMiddleware` logs `→ METHOD /path` on the way in, calls `next`, then logs `← STATUS METHOD /path (Xms)`. Because it wraps `next`, it sees both directions. Timing with `DispatchTime` shows handler duration.
+
+         Note that `next.respond` can **throw** — those errors propagate to Vapor's error handling; re-throw to preserve behavior, or catch to intercept errors.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Middleware/RequestLoggingMiddleware.swift`.
+
+            @Code(name: "RequestLoggingMiddleware.swift", file: "05-request-logging.swift")
+         }
+      }
+   }
+
+   @Section(title: "Auth middleware") {
+      @ContentAndMedia {
+         `BearerTokenAuthMiddleware` is a classic **interceptor**: it runs *before* your handler and either rejects or forwards. It requires `Authorization: Bearer <token>` matching `API_TOKEN`, throwing `Abort(.unauthorized, ...)` otherwise. `request.headers.bearerAuthorization` parses the header. Real apps validate against a user store; see <doc:06-WhatsNext>.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Middleware/BearerTokenAuthMiddleware.swift`.
+
+            @Code(name: "BearerTokenAuthMiddleware.swift", file: "05-bearer-auth.swift")
+         }
+      }
+   }
+
+   @Section(title: "Register middleware") {
+      @ContentAndMedia {
+         Add middleware in `configure(_ app:)` **before** registering routes using `app.middleware.use(...)`. The logging middleware goes `.beginning` so it wraps everything, including other middleware. Vapor also ships `CORSMiddleware`, `FileMiddleware`, `RouteLoggingMiddleware`, and `ErrorMiddleware`; CORS handles `OPTIONS` preflight requests.
+      }
+      @Steps {
+         @Step {
+            Start from your database configuration in `Sources/HolidayTours/configure.swift`.
+
+            @Code(name: "configure.swift", file: "04-configure-02.swift")
+         }
+         @Step {
+            Register `RequestLoggingMiddleware` first with `at: .beginning` so it wraps every request and response. The new lines are highlighted.
+
+            @Code(name: "configure.swift", file: "05-configure-01.swift")
+         }
+         @Step {
+            Then add `CORSMiddleware`, which answers `OPTIONS` preflight requests and adds `Access-Control-*` headers. Tune `allowedOrigin`, `allowedMethods`, and `allowedHeaders` for your clients. The new lines are highlighted.
+
+            @Code(name: "configure.swift", file: "05-configure-02.swift")
+         }
+      }
+   }
+
+   @Section(title: "Protect routes per-group") {
+      @ContentAndMedia {
+         Instead of global auth, wrap a subset of routes. `app.grouped(BearerTokenAuthMiddleware(...))` returns a `RoutesBuilder`; every route registered on it gets the middleware. Keep public reads on `app`, and register protected routes on `authenticated`. The token is read from `API_TOKEN` (default `"secret"`).
+
+         Here **tours reads** (`GET .../tours`) are protected, and all **`POST` create routes** (`POST /countries`, `POST /countries/:countryID/destinations`, `POST .../tours`, `POST /destinations/:destinationID/tours`) are registered on `authenticated`, so writes require a valid bearer token. Public reads of countries and holiday destinations stay on `app`.
+      }
+      @Steps {
+         @Step {
+            Start from the unprotected routes you built in Chapter 3.
+
+            @Code(name: "routes.swift", file: "05-routes-01.swift")
+         }
+         @Step {
+            Create `authenticated` and move the protected routes onto it. The changed lines are highlighted.
+
+            @Code(name: "routes.swift", file: "05-routes-02.swift")
+         }
+         @Step {
+            Verify both public and protected endpoints: missing or wrong token → `401`, valid token → `200`/`201`. Set a custom token when running with `API_TOKEN=my-secret swift run HolidayTours serve`.
+
+            @Code(name: "curl-auth.sh", file: "05-curl-auth.sh")
+         }
+      }
+   }
+
+   @Assessments {
+      @MultipleChoice {
+         Why does `configure(_ app:)` register `RequestLoggingMiddleware` with `at: .beginning`?
+
+         @Choice(isCorrect: true) {
+            So it runs first on every incoming request and last on every outgoing response, wrapping all other middleware and route handlers.
+
+            @Justification(reaction: "Exactly right!") {
+               Middleware forms an onion-like chain: registering `RequestLoggingMiddleware` at `.beginning` puts it on the outer layer so it captures total duration and status even when inner middleware (like `CORSMiddleware`) handles or short-circuits a request.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because Vapor requires logging middleware to run before `Application.make(env)` finishes.
+
+            @Justification(reaction: "Not quite.") {
+               `configure(_:)` runs after `Application.make(env)`. `.beginning` controls the position in `app.middleware`'s chain, not app startup.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because `.beginning` skips `BearerTokenAuthMiddleware` on `401` errors.
+
+            @Justification(reaction: "Try again.") {
+               `BearerTokenAuthMiddleware` is registered on a route group (`app.grouped(...)`) inside `routes.swift`, so global middleware at `.beginning` wraps it too.
+            }
+         }
+      }
+
+      @MultipleChoice {
+         What happens when a request hits `GET /countries` after `BearerTokenAuthMiddleware` is attached to `authenticated`?
+
+         @Choice(isCorrect: false) {
+            It returns `401 Unauthorized` unless `Authorization: Bearer secret` is included.
+
+            @Justification(reaction: "Not quite.") {
+               `CountriesController`'s `GET` routes are registered on `app`, not on `authenticated`.
+            }
+         }
+
+         @Choice(isCorrect: true) {
+            It succeeds with `200 OK` without a token, because `BearerTokenAuthMiddleware` only wraps routes registered on `authenticated`.
+
+            @Justification(reaction: "Spot on!") {
+               `app.grouped(...)` scopes middleware exclusively to the returned `RoutesBuilder`, leaving routes on `app` public while protecting `POST /countries`, `POST .../destinations`, and all `ToursController` routes.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            It bypasses `RequestLoggingMiddleware` and `CORSMiddleware`.
+
+            @Justification(reaction: "Try again.") {
+               Global middleware registered on `app.middleware` still runs for every route, including `GET /countries`.
+            }
+         }
+      }
+   }
+}

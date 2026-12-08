@@ -1,0 +1,80 @@
+# HolidayTours API — VS Code REST Client / JetBrains HTTP Client
+# Start server: swift run HolidayTours serve --hostname 127.0.0.1 --port 8080
+@baseUrl = http://127.0.0.1:8080
+@apiToken = secret
+@countryId = 11111111-1111-1111-1111-111111111111
+@destinationId = aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+
+# Ids are assigned by the server (Fluent/SQLite) on create and returned in the
+# 201 response. To reuse a newly created id, copy it from the response, or in
+# VS Code REST Client reference the named request, e.g.
+# {{createCountry.response.body.$.id}}.
+
+### Health
+GET {{baseUrl}}/hello
+
+### List countries
+GET {{baseUrl}}/countries
+
+### Get country
+GET {{baseUrl}}/countries/{{countryId}}
+
+### List holiday destinations for a country
+GET {{baseUrl}}/countries/{{countryId}}/destinations
+
+### Get holiday destination
+GET {{baseUrl}}/countries/{{countryId}}/destinations/{{destinationId}}
+
+### List tours for a destination (nested) — requires bearer auth
+GET {{baseUrl}}/countries/{{countryId}}/destinations/{{destinationId}}/tours
+Authorization: Bearer {{apiToken}}
+
+### List tours for a destination (flat) — requires bearer auth
+GET {{baseUrl}}/destinations/{{destinationId}}/tours
+Authorization: Bearer {{apiToken}}
+
+### Create country — requires bearer auth
+# @name createCountry
+POST {{baseUrl}}/countries
+Authorization: Bearer {{apiToken}}
+Content-Type: application/json
+
+{
+  "name": "Spain",
+  "isoCode": "ES"
+}
+
+### Create holiday destination in a country — requires bearer auth
+# @name createDestination
+POST {{baseUrl}}/countries/{{countryId}}/destinations
+Authorization: Bearer {{apiToken}}
+Content-Type: application/json
+
+{
+  "name": "Nice",
+  "summary": "French Riviera."
+}
+
+### Create tour for a destination (nested) — requires bearer auth
+POST {{baseUrl}}/countries/{{countryId}}/destinations/{{destinationId}}/tours
+Authorization: Bearer {{apiToken}}
+Content-Type: application/json
+
+{
+  "name": "Nice Sunset",
+  "details": "Evening coastal tour.",
+  "durationDays": 1,
+  "priceCents": 9900
+}
+
+### Create tour for a destination (flat) — requires bearer auth
+POST {{baseUrl}}/destinations/{{destinationId}}/tours
+Authorization: Bearer {{apiToken}}
+Content-Type: application/json
+
+{
+  "name": "Nice Walking",
+  "details": "Old town walk.",
+  "durationDays": 1,
+  "priceCents": 7900
+}

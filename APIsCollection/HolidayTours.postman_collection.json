@@ -1,0 +1,419 @@
+{
+	"info": {
+		"_postman_id": "7c3f1a2e-4b5d-4c6a-9f1e-2a3b4c5d6e7f",
+		"name": "HolidayTours",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"description": "JSON API for the HolidayTours Vapor + SQLite app. Public reads + protected creation (POST).\n\nData model: `Country 1─< HolidayDestination 1─<Tour`.\n\nBase URL: `{{baseUrl}}` (default http://127.0.0.1:8080).\n\nPublic reads: `GET /hello`, `GET /countries`, `GET /countries/:countryID`, `GET /countries/:countryID/destinations`, `GET /countries/:countryID/destinations/:destinationID`.\n\nProtected creation (Bearer `{{apiToken}}`, default `secret`): `POST /countries`, `POST /countries/:countryID/destinations`, `POST /countries/:countryID/destinations/:destinationID/tours`, `POST /destinations/:destinationID/tours`.\n\nProtected (bearer token `{{apiToken}}`, default `secret`, sent as `Authorization: Bearer {{apiToken}}`; matches `API_TOKEN` env on the server): `GET /countries/:countryID/destinations/:destinationID/tours`, `GET /destinations/:destinationID/tours`, and all `POST` create routes. Creation returns `201 Created`. Identifiers are assigned by the server (Fluent generates the UUID on insert); clients never send them.\n\nStart the server: `swift run HolidayTours serve --hostname 127.0.0.1 --port 8080`. SQLite is seeded on first launch (France→Paris, Japan→Kyoto, Kenya→Maasai Mara). The `countryId`/`destinationId` variables are pre-set to the seeded values; UUID matching is case-insensitive.\n\nImportable into Postman, Insomnia, Bruno, Hoppscotch, and other REST clients. A VS Code REST Client / JetBrains `.http` version is in `APIsCollection/HolidayTours.http`."
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://127.0.0.1:8080",
+			"type": "string"
+		},
+		{
+			"key": "apiToken",
+			"value": "secret",
+			"type": "string"
+		},
+		{
+			"key": "countryId",
+			"value": "11111111-1111-1111-1111-111111111111",
+			"type": "string"
+		},
+		{
+			"key": "destinationId",
+			"value": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Health",
+			"item": [
+				{
+					"name": "Hello",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/hello",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"hello"
+							]
+						},
+						"description": "Simple liveness check. Returns `Hello, world!`."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Countries",
+			"item": [
+				{
+					"name": "List countries",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/countries",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"countries"
+							]
+						},
+						"description": "`GET /countries` — list all countries. Seeds: France (FR) `11111111-1111-1111-1111-111111111111`, Japan (JP) `22222222-2222-2222-2222-222222222222`, Kenya (KE) `33333333-3333-3333-3333-333333333333`."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Save the first country id for follow-up requests (Postman only).",
+									"const items = pm.response.json();",
+									"if (Array.isArray(items) && items.length) {",
+									"    pm.collectionVariables.set('countryId', items[0].id);",
+									"}"
+								]
+							}
+						}
+					],
+					"response": []
+				},
+				{
+					"name": "Get country",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/countries/{{countryId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"countries",
+								"{{countryId}}"
+							]
+						},
+						"description": "`GET /countries/:countryID`. Returns `404` if no country matches."
+					},
+					"response": []
+				},
+				{
+					"name": "Create country",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{apiToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Spain\",\n  \"isoCode\": \"ES\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/countries",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"countries"
+							]
+						},
+						"description": "`POST /countries` — create a country. Body: `{ \"name\": \"...\", \"isoCode\": \"XX\" }`. The server assigns the country `id`. Requires `Authorization: Bearer {{apiToken}}`. Returns `201 Created` with the new country. `400` if `name`/`isoCode` missing; `401` if unauthenticated."
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The server assigns the id; save it for follow-up requests (Postman only).",
+									"if (pm.response.code === 201) {",
+									"    pm.collectionVariables.set('countryId', pm.response.json().id);",
+									"}"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Holiday destinations",
+			"item": [
+				{
+					"name": "List destinations for a country",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/countries/{{countryId}}/destinations",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"countries",
+								"{{countryId}}",
+								"destinations"
+							]
+						},
+						"description": "`GET /countries/:countryID/destinations`. Returns holiday destinations in the country. `404` if country not found. Seeds: Paris `aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`, Kyoto `bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb`, Maasai Mara `cccccccc-cccc-cccc-cccc-cccccccccccc`."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Save the first destination id for follow-up requests (Postman only).",
+									"const items = pm.response.json();",
+									"if (Array.isArray(items) && items.length) {",
+									"    pm.collectionVariables.set('destinationId', items[0].id);",
+									"}"
+								]
+							}
+						}
+					],
+					"response": []
+				},
+				{
+					"name": "Get destination",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/countries/{{countryId}}/destinations/{{destinationId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"countries",
+								"{{countryId}}",
+								"destinations",
+								"{{destinationId}}"
+							]
+						},
+						"description": "`GET /countries/:countryID/destinations/:destinationID`. Returns `404` if destination not found."
+					},
+					"response": []
+				},
+				{
+					"name": "Create holiday destination",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{apiToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Nice\",\n  \"summary\": \"French Riviera.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/countries/{{countryId}}/destinations",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"countries",
+								"{{countryId}}",
+								"destinations"
+							]
+						},
+						"description": "`POST /countries/:countryID/destinations` — create a holiday destination in a country. Body: `{ \"name\": \"...\", \"summary\": \"...\" }`. The server assigns the destination `id`. Requires `Authorization: Bearer {{apiToken}}`. Returns `201 Created`. `404` if country not found; `400` if `name` missing; `401` if unauthenticated."
+					},
+					"response": [],
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// The server assigns the id; save it for follow-up requests (Postman only).",
+									"if (pm.response.code === 201) {",
+									"    pm.collectionVariables.set('destinationId', pm.response.json().id);",
+									"}"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Tours",
+			"description": "Tour listing routes are protected by `BearerTokenAuthMiddleware`. Send `Authorization: Bearer {{apiToken}}`. `401` if missing/invalid.",
+			"auth": {
+				"type": "bearer",
+				"bearer": [
+					{
+						"key": "token",
+						"value": "{{apiToken}}",
+						"type": "string"
+					}
+				]
+			},
+			"item": [
+				{
+					"name": "List tours for a destination (nested)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/countries/{{countryId}}/destinations/{{destinationId}}/tours",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"countries",
+								"{{countryId}}",
+								"destinations",
+								"{{destinationId}}",
+								"tours"
+							]
+						},
+						"description": "`GET /countries/:countryID/destinations/:destinationID/tours`. Requires `Authorization: Bearer {{apiToken}}`. Seeds for Paris: `Paris in a Day`, `Paris Food Walk`."
+					},
+					"response": []
+				},
+				{
+					"name": "List tours for a destination (flat)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/destinations/{{destinationId}}/tours",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"destinations",
+								"{{destinationId}}",
+								"tours"
+							]
+						},
+						"description": "`GET /destinations/:destinationID/tours`. Convenience route not nested under a country. Requires `Authorization: Bearer {{apiToken}}`."
+					},
+					"response": []
+				},
+				{
+					"name": "Create tour (nested)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Nice Sunset\",\n  \"details\": \"Evening coastal tour.\",\n  \"durationDays\": 1,\n  \"priceCents\": 9900\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/countries/{{countryId}}/destinations/{{destinationId}}/tours",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"countries",
+								"{{countryId}}",
+								"destinations",
+								"{{destinationId}}",
+								"tours"
+							]
+						},
+						"description": "`POST /countries/:countryID/destinations/:destinationID/tours` — create a tour. Body: `{ \"name\": \"...\", \"details\": \"...\", \"durationDays\": <int>, \"priceCents\": <int> }`. The server assigns the tour `id`. Requires `Authorization: Bearer {{apiToken}}`. Returns `201 Created`. `404` if destination not found; `400` if `name` missing; `401` if unauthenticated."
+					},
+					"response": []
+				},
+				{
+					"name": "Create tour (flat)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Nice Walking\",\n  \"details\": \"Old town walk.\",\n  \"durationDays\": 1,\n  \"priceCents\": 7900\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/destinations/{{destinationId}}/tours",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"destinations",
+								"{{destinationId}}",
+								"tours"
+							]
+						},
+						"description": "`POST /destinations/:destinationID/tours` — create a tour (flat, not nested under a country). Requires `Authorization: Bearer {{apiToken}}`. Returns `201 Created`. `404` if destination not found; `401` if unauthenticated."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

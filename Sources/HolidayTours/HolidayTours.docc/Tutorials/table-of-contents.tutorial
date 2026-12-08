@@ -1,0 +1,60 @@
+@Tutorials(name: "HolidayTours") {
+   @Intro(title: "Build a travel API with Vapor") {
+      Build a server-side Swift app that lists and creates **countries**, **holiday destinations**, and **tours** backed by a **SQLite** database, with **middleware** for logging and authentication. Each chapter builds on the last; by the end you'll have a working Vapor server, hands-on SQL experience, and a clear roadmap for extending it.
+
+      You need a Swift 6.4 toolchain and a terminal. No prior server-side Swift experience is assumed, though basic Swift knowledge helps.
+   }
+
+   @Chapter(name: "Getting started") {
+      Scaffold a SwiftPM executable, add Vapor, and serve your first `Hello, world!` HTTP response on port 8080.
+
+      @Image(source: "chapter-01-getting-started", alt: "Terminal window with a rising Vapor droplet, a paper plane and a coffee cup")
+      @TutorialReference(tutorial: "doc:01-GettingStarted")
+   }
+
+   @Chapter(name: "Modeling countries, destinations & tours") {
+      Define `Country`, `HolidayDestination`, and `Tour` as Fluent `Model`s with `@ID`, `@Field`, `@Parent`, and `@Children` relationships.
+
+      @Image(source: "chapter-02-domain-modeling", alt: "Three connected model cards showing a globe, a beach umbrella and a compass")
+      @TutorialReference(tutorial: "doc:02-DomainModeling")
+   }
+
+   @Chapter(name: "Listing & creating countries, destinations & tours") {
+      Build `RouteCollection` controllers for `GET` reads and `POST` creates with request DTOs, validation, and `201 Created` responses.
+
+      @Image(source: "chapter-03-routing", alt: "An HTTP envelope travelling a winding path past signposts toward a JSON document")
+      @TutorialReference(tutorial: "doc:03-Routing")
+   }
+
+   @Chapter(name: "Persisting with SQLite, Fluent & SQL") {
+      Connect SQLite, write schema and seed migrations, run `autoMigrate()`, and inspect queries with `sqlite3` and `SQLKit`.
+
+      @Image(source: "chapter-04-sqlite", alt: "Stacked database cylinders with a sprouting seed, a table grid and a SQL ribbon")
+      @TutorialReference(tutorial: "doc:04-SQLite")
+   }
+
+   @Chapter(name: "Middleware, logging & auth") {
+      Configure SwiftLog, add `RequestLoggingMiddleware` and `CORSMiddleware` globally, and protect routes with `BearerTokenAuthMiddleware`.
+
+      @Image(source: "chapter-05-middleware", alt: "A request packet passing through translucent interceptor layers with lock and log icons")
+      @TutorialReference(tutorial: "doc:05-Middleware")
+   }
+
+   @Chapter(name: "What to explore next") {
+      Extend your API with updates, deletes, pagination, eager loading, user accounts, XCTVapor tests, OpenAPI, and deployment.
+
+      @Image(source: "chapter-06-whats-next", alt: "A traveller at a fork in the road with signposts, sunrise mountains and an open map")
+      @TutorialReference(tutorial: "doc:06-WhatsNext")
+   }
+
+   @Resources {
+      Explore the API reference and next-steps guide alongside the hands-on chapters.
+
+      @Documentation(destination: "https://docs.vapor.codes") {
+         Browse the official Vapor and Fluent guides for deeper coverage of routing, databases, auth, and deployment.
+
+         - [Vapor Documentation](https://docs.vapor.codes)
+         - [Fluent ORM Overview](https://docs.vapor.codes/fluent/overview/)
+      }
+   }
+}

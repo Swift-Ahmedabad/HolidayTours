@@ -1,0 +1,148 @@
+@Tutorial(time: 25) {
+   @Intro(title: "Three models, one tree: countries → destinations → tours") {
+      Model your domain with **Fluent** `Model`s. We'll create `Country`, `HolidayDestination`, and `Tour`, wire up the one-to-many relationships, and learn which property wrappers to reach for. The same types will later map to SQLite tables.
+
+      @Image(source: "chapter-02-domain-modeling", alt: "Three connected model cards showing a globe, a beach umbrella and a compass")
+   }
+
+   @Section(title: "The shape of the data") {
+      @ContentAndMedia {
+         Our catalog is a simple tree:
+
+         ```text
+         Country
+           -> HolidayDestination (many per country)
+                -> Tour (many per destination)
+         ```
+
+         A **country** has many **holiday destinations**, and each destination has many **tours**. In Fluent, the parent side is a `@Children` collection and the child side is a `@Parent` reference (a foreign key).
+
+         A Fluent model is a `final class` conforming to `Model` (and, to return it as JSON, `Content`). Every model needs a `static let schema` (the table name), an `@ID`, a no-argument `init()`, and `Codable`.
+
+         Because `Content` and Fluent `Model` require `Sendable`, and a Fluent `final class` has mutable stored properties, **Swift 6 mode** needs `@unchecked Sendable`. We add `extension Country: @unchecked Sendable {}` (and likewise for `HolidayDestination` and `Tour`) at the end of each model file; access stays within Vapor's and Fluent's actor-confined usage.
+      }
+      @Steps {
+         @Step {
+            The property wrappers you'll use, annotated in code: `@ID` is the primary key, `@Field` maps a column, `@Parent` stores a foreign key, and `@Children` is the inverse collection (not a column — it runs a query).
+
+            @Code(name: "PropertyWrappers.swift", file: "02-property-wrappers.swift")
+         }
+         @Step {
+            Note the key choices used throughout: snake_case **column keys** (`"iso_code"`, `"country_id"`) for the database, and `Country.IDValue` (here `UUID`) for foreign keys. You set a parent with `self.$country.id = countryID`.
+
+            The `id` parameter on each initializer defaults to `nil`, so new rows get a UUID from Fluent at insert time; only seeds and tests pass an explicit id when they need a stable one.
+
+            @Code(name: "ModelIDs.swift", file: "02-model-ids.swift")
+         }
+      }
+   }
+
+   @Section(title: "Modeling a Country") {
+      @ContentAndMedia {
+         `Country` stores a name and an ISO 3166-1 alpha-2 code. `@Children(for: \.$country)` exposes a queryable `destinations` collection linked to `HolidayDestination.$country`. Conforming to `Content` means `GET /countries` can return `[Country]` directly as JSON.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Models/Country.swift` with the stored properties: `@ID` for the primary key and one `@Field` per column. Conforming to `Model` is enough to read and write rows.
+
+            @Code(name: "Country.swift", file: "02-country-01.swift")
+         }
+         @Step {
+            Then add the pieces that make it usable in the API: `Content` (so Vapor can encode it as JSON), the `@Children` inverse of `HolidayDestination.$country` (defined next), a convenience `init`, and `@unchecked Sendable` for Swift 6. The new lines are highlighted.
+
+            @Code(name: "Country.swift", file: "02-country-02.swift")
+         }
+      }
+   }
+
+   @Section(title: "Modeling a HolidayDestination") {
+      @ContentAndMedia {
+         `HolidayDestination` adds `@Parent(key: "country_id") var country: Country`. Access the raw id with `destination.$country.id`, or load the full parent with `try await destination.$country.get(on: db)`. `@Children(for: \.$destination)` exposes `tours` (linked to `Tour`, created in the next section).
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Models/HolidayDestination.swift`.
+
+            @Code(name: "HolidayDestination.swift", file: "02-holiday-destination.swift")
+         }
+      }
+   }
+
+   @Section(title: "Modeling a Tour") {
+      @ContentAndMedia {
+         `Tour` belongs to a `HolidayDestination`. We store `durationDays` and a `priceCents` integer rather than a floating-point price, to avoid rounding issues. `@Parent(key: "destination_id") var destination: HolidayDestination`.
+
+         > Note: These model files `import Fluent`. If you are building incrementally from Chapter 1, add `Fluent` to `Package.swift` (shown at the start of Chapter 4) before running `swift build`, or finish Chapters 2–4 together.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Models/Tour.swift`. Now all three mutually referencing models (`Country` ↔ `HolidayDestination` ↔ `Tour`) exist.
+
+            @Code(name: "Tour.swift", file: "02-tour.swift")
+         }
+         @Step {
+            Once `Fluent` is in `Package.swift`, build with `swift build`. If you see errors about conformance to `Sendable`, check that each model ends with its `@unchecked Sendable` extension.
+
+            @Code(name: "build.sh", file: "02-build.sh")
+         }
+      }
+   }
+
+   @Assessments {
+      @MultipleChoice {
+         Which property wrapper corresponds to an actual foreign-key column in the SQLite table?
+
+         @Choice(isCorrect: true) {
+            `@Parent(key: "country_id")`
+
+            @Justification(reaction: "Correct!") {
+               `@Parent` maps to a foreign-key column (`country_id`) on the child table, whereas `@Children` is only an inverse query helper on the parent model and creates no column.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            `@Children(for: \.$country)`
+
+            @Justification(reaction: "Not quite.") {
+               `@Children` is not stored in the database table at all — it uses the child model's `@Parent` key path to construct queries on demand.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Both `@Parent` and `@Children` create columns in their respective tables.
+
+            @Justification(reaction: "Try again.") {
+               Only the child side (`@Parent`) stores the foreign key column in SQL.
+            }
+         }
+      }
+
+      @MultipleChoice {
+         Why does each model's convenience initializer default `id` to `nil`?
+
+         @Choice(isCorrect: false) {
+            Because SQLite forbids `UUID` primary keys on newly inserted rows.
+
+            @Justification(reaction: "Not quite.") {
+               SQLite stores UUIDs cleanly. `nil` tells Fluent to generate a fresh UUID when inserting.
+            }
+         }
+
+         @Choice(isCorrect: true) {
+            So new rows get a server-generated UUID from Fluent on insert, while seeds and tests can pass an explicit UUID for reproducibility.
+
+            @Justification(reaction: "Exactly right!") {
+               In production `POST` handlers, leaving `id` as `nil` lets Fluent assign a unique UUID; in `SeedData` and tests, passing a fixed `UUID` makes examples repeatable.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because `@ID(key: .id)` only works when `id` is never set in Swift code.
+
+            @Justification(reaction: "Try again.") {
+               You can pass an explicit `UUID` (as `SeedData` does), or leave it `nil` to let Fluent generate one on `create(on:)`.
+            }
+         }
+      }
+   }
+}

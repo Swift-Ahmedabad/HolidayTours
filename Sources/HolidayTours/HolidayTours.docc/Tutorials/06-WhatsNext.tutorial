@@ -1,0 +1,192 @@
+@Tutorial(time: 15) {
+   @Intro(title: "The road ahead: extending HolidayTours") {
+      You've built a complete Vapor app: a SQLite-backed travel catalog with read + create APIs, middleware for logging and auth, and hands-on SQL. Here are concrete directions to take it further. Where a step evolves the same file, the changed lines are highlighted. The full reference catalog with links lives in <doc:WhatToExploreNext>.
+
+      @Image(source: "chapter-06-whats-next", alt: "A traveller at a fork in the road with signposts, sunrise mountains and an open map")
+   }
+
+   @Section(title: "Polish the API") {
+      @ContentAndMedia {
+         The API currently covers read + create. The next natural step is completing the full CRUD resource lifecycle with filtering, sorting, pagination, and rich validation.
+      }
+      @Steps {
+         @Step {
+            **Update.** Add a `PATCH` route: find the model, decode the body into `Codable`, mutate fields, and call `update(on:)`. Return `200` with the updated model, or `404 Not Found`.
+
+            @Code(name: "ToursController.swift", file: "06-tours-update-01.swift")
+         }
+         @Step {
+            **Delete & transactions.** Add a `DELETE` route returning `204 No Content`, and wrap multi-step writes in `req.db.transaction { db in ... }`. The lines added since the previous step are highlighted.
+
+            @Code(name: "ToursController.swift", file: "06-tours-update-02.swift")
+         }
+         @Step {
+            **Filtering & sorting.** Chain `filter` and `sort` on the query builder, driven by decoded query parameters.
+
+            @Code(name: "TourQuery.swift", file: "06-tour-query-01.swift")
+         }
+         @Step {
+            **Pagination.** `req.query.decode(PageRequest.self)` + `query.paginate(...)` returns a page of items together with its metadata.
+
+            @Code(name: "TourQuery.swift", file: "06-tour-query-02.swift")
+         }
+         @Step {
+            **Errors & validation.** Conform payloads to `Validatable`, define your own `AbortError` types, and shape the JSON error body.
+
+            @Code(name: "TourValidation.swift", file: "06-validation-errors.swift")
+         }
+      }
+   }
+
+   @Section(title: "Go deeper on SQL & Fluent") {
+      @ContentAndMedia {
+         The ORM hides the database, but understanding the SQL it emits makes your queries faster and easier to debug.
+      }
+      @Steps {
+         @Step {
+            **Relations & eager loading.** Compare `destination.$tours.query(on:)` with `HolidayDestination.query(on: db).with(\.$tours).all()`. Try `@Siblings` for many-to-many (e.g. tags on tours).
+
+            @Code(name: "EagerLoading.swift", file: "06-relations-eager-loading.swift")
+         }
+         @Step {
+            **Joins & aggregates.** Use `join`, `count`, `sum`, and `average` on the Fluent query builder; then rewrite a grouped report with `SQLKit` (`GROUP BY` / `HAVING`) and compare.
+
+            @Code(name: "Reports.swift", file: "06-joins-aggregates.swift")
+         }
+         @Step {
+            **Indexes.** Add an index on a foreign key with a migration.
+
+            @Code(name: "AddTourDestinationIndex.swift", file: "06-index-migration.swift")
+         }
+         @Step {
+            **Query plans.** Check `EXPLAIN QUERY PLAN` with the `sqlite3` CLI before and after adding the index.
+
+            @Code(name: "query-plan.sh", file: "06-query-plan.sh")
+         }
+         @Step {
+            **Another database.** Swap SQLite for PostgreSQL or MySQL by changing the driver dependency and `app.databases.use(...)`; your models and routes stay the same.
+
+            @Code(name: "configure-postgres.swift", file: "06-another-database.swift")
+         }
+      }
+   }
+
+   @Section(title: "Logging & observability") {
+      @ContentAndMedia {
+         Logs, request IDs, and health-check endpoints are your first observability tools in a production server app.
+      }
+      @Steps {
+         @Step {
+            **Structured logging.** Add metadata (request id, user id, route) and use the right level (`debug` for SQL, `info` for requests, `warning`/`error` for problems). Try a JSON log formatter for production.
+
+            @Code(name: "Logging.swift", file: "06-structured-logging.swift")
+         }
+         @Step {
+            **More middleware & lifecycle hooks.** Request IDs, tracing (OpenTelemetry), rate limiting, security headers, metrics, and error-mapping middleware. Understand `.beginning` vs `.end` ordering and `app.lifecycle`.
+
+            @Code(name: "RequestIDMiddleware.swift", file: "06-more-middleware.swift")
+         }
+         @Step {
+            **Health checks.** Add `GET /health` that returns `200` and checks the database, so a deploy platform knows when the app is ready.
+
+            @Code(name: "HealthCheck.swift", file: "06-health-check.swift")
+         }
+      }
+   }
+
+   @Section(title: "Auth, testing & deployment") {
+      @ContentAndMedia {
+         Harden authentication, cover your routes with automated tests, generate client code, and ship. See <doc:WhatToExploreNext> for curated links and next-step resources.
+      }
+      @Steps {
+         @Step {
+            **Users & passwords.** Replace the shared token with Vapor's `Authenticatable`, a `User` model, `Bcrypt`-hashed passwords, and a `BasicAuthenticator`. Protect routes with `User.guardMiddleware()`.
+
+            @Code(name: "UserAuth.swift", file: "06-user-auth-01.swift")
+         }
+         @Step {
+            **API tokens.** Add a token table and a `BearerAuthenticator` for clients; scopes/roles and JWT are natural add-ons.
+
+            @Code(name: "UserAuth.swift", file: "06-user-auth-02.swift")
+         }
+         @Step {
+            **Sessions & cookies.** Use `app.sessions.use(...)`, `app.sessions.middleware`, and `req.session` for cookie-backed login/logout.
+
+            @Code(name: "Sessions.swift", file: "06-sessions.swift")
+         }
+         @Step {
+            **Testing.** This repository includes an `XCTVapor` smoke test in `Tests/HolidayToursTests/HolidayToursTests.swift` (`swift test`). You can also test against in-memory SQLite (`.sqlite(.memory)`) with `app.testable().test(...)` and `autoRevert()`.
+
+            @Code(name: "TourAPITests.swift", file: "06-testing.swift")
+         }
+         @Step {
+            **OpenAPI & clients.** Describe your API with OpenAPI and generate a type-safe Swift client to consume it from an iOS or macOS app.
+
+            @Code(name: "openapi.yaml", file: "06-openapi.yaml")
+         }
+         @Step {
+            **Deploy.** Build in release mode (`swift build -c release`), containerize with Docker, run `migrate` during deploy, back up SQLite or move to PostgreSQL, and ship.
+
+            @Code(name: "deploy.sh", file: "06-deploy.sh")
+         }
+      }
+   }
+
+   @Assessments {
+      @MultipleChoice {
+         How does `.with(\.$tours)` help when listing all `HolidayDestination`s along with their tours?
+
+         @Choice(isCorrect: true) {
+            It eager-loads all related `Tour`s in a single extra query, avoiding the N+1 query problem.
+
+            @Justification(reaction: "Correct!") {
+               Instead of running one `SELECT` per destination in a loop, Fluent fetches all matching tours in one batched query and attaches them to `destination.tours`.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            It automatically creates a database index on `tours.destination_id`.
+
+            @Justification(reaction: "Not quite.") {
+               Indexes are created in migrations (for example, `AddTourDestinationIndex`). `.with(\.$tours)` controls eager loading in queries.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            It converts the response into a paginated `Page<Tour>`.
+
+            @Justification(reaction: "Try again.") {
+               Pagination uses `query.paginate(pageRequest)`. `.with(\.$tours)` loads the child relation alongside each parent.
+            }
+         }
+      }
+
+      @MultipleChoice {
+         Why should multi-step database writes (such as updating a tour and recording an audit row) run inside `req.db.transaction { db in ... }`?
+
+         @Choice(isCorrect: false) {
+            Because Fluent forbids calling `create(on:)` inside a `PATCH` handler without a transaction.
+
+            @Justification(reaction: "Not quite.") {
+               Fluent allows standalone writes in any handler, but without a transaction a failure halfway through leaves partial changes persisted.
+            }
+         }
+
+         @Choice(isCorrect: true) {
+            So all writes either commit together or roll back together if any step throws an error.
+
+            @Justification(reaction: "Spot on!") {
+               Transactions ensure atomicity: if creating the audit entry fails, the tour update is rolled back automatically.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because transactions automatically bypass `BearerTokenAuthMiddleware`.
+
+            @Justification(reaction: "Try again.") {
+               Database transactions only govern SQL atomicity and have no effect on HTTP middleware.
+            }
+         }
+      }
+   }
+}
