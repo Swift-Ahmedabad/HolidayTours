@@ -30,7 +30,9 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Build static DocC site
+        shell: bash
         run: |
+          set -euo pipefail
           OUTPUT_DIR=".build/docc-pages"
           if [ "${{ github.event.repository.private }}" = "true" ]; then
             BASE_PATH="${{ github.event.repository.name }}"
@@ -39,20 +41,26 @@ jobs:
           fi
           BASE_PATH="${BASE_PATH#/}"
 
-          ARGS=(
-            --allow-writing-to-directory "$OUTPUT_DIR"
-            generate-documentation
-            --target HolidayTours
-            --disable-indexing
-            --transform-for-static-hosting
-            --warnings-as-errors
-            --output-path "$OUTPUT_DIR"
-          )
           if [ -n "$BASE_PATH" ]; then
-            ARGS+=(--hosting-base-path "$BASE_PATH")
+            swift package \
+              --allow-writing-to-directory "$OUTPUT_DIR" \
+              generate-documentation \
+              --target HolidayTours \
+              --disable-indexing \
+              --transform-for-static-hosting \
+              --hosting-base-path "$BASE_PATH" \
+              --warnings-as-errors \
+              --output-path "$OUTPUT_DIR"
+          else
+            swift package \
+              --allow-writing-to-directory "$OUTPUT_DIR" \
+              generate-documentation \
+              --target HolidayTours \
+              --disable-indexing \
+              --transform-for-static-hosting \
+              --warnings-as-errors \
+              --output-path "$OUTPUT_DIR"
           fi
-
-          swift package "${ARGS[@]}"
 
           # DocC's root index.html renders "page not found" at `/`; redirect to the module landing page.
           printf '%s\n' \
