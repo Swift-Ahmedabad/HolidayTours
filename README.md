@@ -94,14 +94,19 @@ swift package generate-documentation --target HolidayTours
 >   swift package generate-documentation --target HolidayTours
 > ```
 
-Preview on a custom port:
+Preview on a custom port or subpath (to simulate GitHub Pages locally):
 
 ```bash
 make preview-docs PORT=9000            # or: scripts/preview-docs.sh --port 9000
-# then open http://localhost:9000/documentation/holidaytours
+# then open http://localhost:9000/ (redirects to /documentation/holidaytours/)
+
+scripts/preview-docs.sh --base-path HolidayTours
+# then open http://localhost:8081/HolidayTours/
 ```
 
-The `scripts/preview-docs.sh` script builds the `.doccarchive` (`swift package generate-documentation`, honoring `DOCC_EXEC`) and serves it on a **different port** (default **8081**, to avoid clashing with the Vapor app on `8080`) using `python3 -m http.server`. (`swift package preview-documentation` / `docc preview` is available in Swift-DocC but its live server can fail in some toolchains.)
+The `scripts/preview-docs.sh` script builds the static `.doccarchive` (`swift package generate-documentation --transform-for-static-hosting`, honoring `DOCC_EXEC`), adds a root `index.html` redirect to `documentation/holidaytours/`, and serves it on a **different port** (default **8081**, to avoid clashing with the Vapor app on `8080`) using `python3 -m http.server`. Pass `--build-only` to verify the static output without starting the server. (`swift package preview-documentation` / `docc preview` is available in Swift-DocC but its live server can fail in some toolchains.)
+
+GitHub Pages deployment is configured in [`.github/workflows/deploy-docs.yml`](.github/workflows/deploy-docs.yml): on private repositories the workflow builds and validates the static DocC output only, and once the repository is public (with **Settings → Pages → Build and deployment → Source** set to **GitHub Actions**) pushes to `main` publish to GitHub Pages with the root redirect to `documentation/holidaytours/`.
 
 ## Project layout
 

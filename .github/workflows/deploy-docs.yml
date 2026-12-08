@@ -1,0 +1,91 @@
+name: Deploy DocC to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: swift:6.4
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        if: ${{ !github.event.repository.private }}
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build static DocC site
+        run: |
+          OUTPUT_DIR=".build/docc-pages"
+          if [ "${{ github.event.repository.private }}" = "true" ]; then
+            BASE_PATH="${{ github.event.repository.name }}"
+          else
+            BASE_PATH="${{ steps.pages.outputs.base_path }}"
+          fi
+          BASE_PATH="${BASE_PATH#/}"
+
+          ARGS=(
+            --allow-writing-to-directory "$OUTPUT_DIR"
+            generate-documentation
+            --target HolidayTours
+            --disable-indexing
+            --transform-for-static-hosting
+            --warnings-as-errors
+            --output-path "$OUTPUT_DIR"
+          )
+          if [ -n "$BASE_PATH" ]; then
+            ARGS+=(--hosting-base-path "$BASE_PATH")
+          fi
+
+          swift package "${ARGS[@]}"
+
+          # DocC's root index.html renders "page not found" at `/`; redirect to the module landing page.
+          printf '%s\n' \
+            '<!doctype html>' \
+            '<html lang="en">' \
+            '<head>' \
+            '  <meta charset="utf-8">' \
+            '  <title>HolidayTours Documentation</title>' \
+            '  <meta http-equiv="refresh" content="0; url=documentation/holidaytours/">' \
+            '  <script>' \
+            '    window.location.replace("documentation/holidaytours/" + window.location.search + window.location.hash);' \
+            '  </script>' \
+            '</head>' \
+            '<body>' \
+            '  <p>Redirecting to <a href="documentation/holidaytours/">HolidayTours documentation</a>…</p>' \
+            '</body>' \
+            '</html>' > "$OUTPUT_DIR/index.html"
+          touch "$OUTPUT_DIR/.nojekyll"
+
+      - name: Upload GitHub Pages artifact
+        if: ${{ !github.event.repository.private }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .build/docc-pages
+
+  deploy:
+    if: ${{ !github.event.repository.private }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
