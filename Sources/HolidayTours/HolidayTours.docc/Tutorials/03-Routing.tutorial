@@ -142,7 +142,7 @@
       @ContentAndMedia {
          Once SQLite and seed data are wired up in Chapter 4, start the server and exercise every endpoint. The server prints each request and its response status in the terminal.
 
-         > Tip: If you prefer a GUI or editor REST client, import `APIsCollection/HolidayTours.postman_collection.json` (with `HolidayTours.postman_environment.json`) into Postman, Insomnia, or Bruno, or open `APIsCollection/HolidayTours.http` in VS Code / JetBrains.
+         > Tip: If you prefer a GUI or editor REST client, import the single file `APIsCollection/HolidayTours.postman_collection.json` (which already includes all default collection variables) into **Bruno** (**Import Collection → Postman Collection**), Postman, or Insomnia, or open `APIsCollection/HolidayTours.http` in VS Code / JetBrains.
       }
       @Steps {
          @Step {

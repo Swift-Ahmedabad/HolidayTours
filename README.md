@@ -45,8 +45,7 @@ Alongside the JSON API, **Leaf** renders browser-friendly HTML pages from `Resou
 
 Ready-to-import request collections are in [`APIsCollection/`](APIsCollection/):
 
-- **`HolidayTours.postman_collection.json`** — Postman Collection **v2.1** (11 requests: health, countries, holiday destinations, tours; `{{baseUrl}}`, `{{apiToken}}`, `{{countryId}}`, `{{destinationId}}`; seeded UUIDs; **Bearer** auth on tour routes; Postman scripts that capture the server-assigned ids from create responses). Importable into Postman, Insomnia, Bruno, Hoppscotch, and other REST clients.
-- **`HolidayTours.postman_environment.json`** — Postman environment for the local server (`baseUrl=http://127.0.0.1:8080`, `apiToken=secret`, seeded IDs).
+- **`HolidayTours.postman_collection.json`** — Single-file Postman Collection **v2.1** (11 requests: health, countries, holiday destinations, tours; built-in collection variables `baseUrl=http://127.0.0.1:8080`, `apiToken=secret`, and seeded `countryId`/`destinationId` UUIDs; **Bearer** auth on tour routes; scripts that capture server-assigned ids from create responses). Import directly as a single file into **Bruno** (**Import Collection → Postman Collection**), Postman, Insomnia, Hoppscotch, and other REST clients — no separate environment file required.
 - **`HolidayTours.http`** — VS Code REST Client / JetBrains HTTP Client version.
 
 Start the server, then run the collection. `apiToken` must match the server's `API_TOKEN` (default `secret`).

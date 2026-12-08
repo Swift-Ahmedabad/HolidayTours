@@ -3,7 +3,7 @@
 		"_postman_id": "7c3f1a2e-4b5d-4c6a-9f1e-2a3b4c5d6e7f",
 		"name": "HolidayTours",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-		"description": "JSON API for the HolidayTours Vapor + SQLite app. Public reads + protected creation (POST).\n\nData model: `Country 1─< HolidayDestination 1─<Tour`.\n\nBase URL: `{{baseUrl}}` (default http://127.0.0.1:8080).\n\nPublic reads: `GET /hello`, `GET /countries`, `GET /countries/:countryID`, `GET /countries/:countryID/destinations`, `GET /countries/:countryID/destinations/:destinationID`.\n\nProtected creation (Bearer `{{apiToken}}`, default `secret`): `POST /countries`, `POST /countries/:countryID/destinations`, `POST /countries/:countryID/destinations/:destinationID/tours`, `POST /destinations/:destinationID/tours`.\n\nProtected (bearer token `{{apiToken}}`, default `secret`, sent as `Authorization: Bearer {{apiToken}}`; matches `API_TOKEN` env on the server): `GET /countries/:countryID/destinations/:destinationID/tours`, `GET /destinations/:destinationID/tours`, and all `POST` create routes. Creation returns `201 Created`. Identifiers are assigned by the server (Fluent generates the UUID on insert); clients never send them.\n\nStart the server: `swift run HolidayTours serve --hostname 127.0.0.1 --port 8080`. SQLite is seeded on first launch (France→Paris, Japan→Kyoto, Kenya→Maasai Mara). The `countryId`/`destinationId` variables are pre-set to the seeded values; UUID matching is case-insensitive.\n\nImportable into Postman, Insomnia, Bruno, Hoppscotch, and other REST clients. A VS Code REST Client / JetBrains `.http` version is in `APIsCollection/HolidayTours.http`."
+		"description": "JSON API for the HolidayTours Vapor + SQLite app. Public reads + protected creation (POST).\n\nData model: `Country 1─< HolidayDestination 1─<Tour`.\n\nBase URL: `{{baseUrl}}` (default http://127.0.0.1:8080).\n\nPublic reads: `GET /hello`, `GET /countries`, `GET /countries/:countryID`, `GET /countries/:countryID/destinations`, `GET /countries/:countryID/destinations/:destinationID`.\n\nProtected creation (Bearer `{{apiToken}}`, default `secret`): `POST /countries`, `POST /countries/:countryID/destinations`, `POST /countries/:countryID/destinations/:destinationID/tours`, `POST /destinations/:destinationID/tours`.\n\nProtected (bearer token `{{apiToken}}`, default `secret`, sent as `Authorization: Bearer {{apiToken}}`; matches `API_TOKEN` env on the server): `GET /countries/:countryID/destinations/:destinationID/tours`, `GET /destinations/:destinationID/tours`, and all `POST` create routes. Creation returns `201 Created`. Identifiers are assigned by the server (Fluent generates the UUID on insert); clients never send them.\n\nStart the server: `swift run HolidayTours serve --hostname 127.0.0.1 --port 8080`. SQLite is seeded on first launch (France→Paris, Japan→Kyoto, Kenya→Maasai Mara). The `countryId`/`destinationId` variables are pre-set to the seeded values; UUID matching is case-insensitive.\n\nAll default variables (`baseUrl`, `apiToken`, `countryId`, `destinationId`) are embedded directly in this single file. Importable into Bruno (Import Collection → Postman Collection), Postman, Insomnia, Hoppscotch, and other REST clients. A VS Code REST Client / JetBrains `.http` version is in `APIsCollection/HolidayTours.http`."
 	},
 	"variable": [
 		{
@@ -76,7 +76,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"// Save the first country id for follow-up requests (Postman only).",
+									"// Save the first country id for follow-up requests (Postman / Bruno).",
 									"const items = pm.response.json();",
 									"if (Array.isArray(items) && items.length) {",
 									"    pm.collectionVariables.set('countryId', items[0].id);",
@@ -154,7 +154,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"// The server assigns the id; save it for follow-up requests (Postman only).",
+									"// The server assigns the id; save it for follow-up requests (Postman / Bruno).",
 									"if (pm.response.code === 201) {",
 									"    pm.collectionVariables.set('countryId', pm.response.json().id);",
 									"}"
@@ -192,7 +192,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"// Save the first destination id for follow-up requests (Postman only).",
+									"// Save the first destination id for follow-up requests (Postman / Bruno).",
 									"const items = pm.response.json();",
 									"if (Array.isArray(items) && items.length) {",
 									"    pm.collectionVariables.set('destinationId', items[0].id);",
@@ -274,7 +274,7 @@
 							"script": {
 								"type": "text/javascript",
 								"exec": [
-									"// The server assigns the id; save it for follow-up requests (Postman only).",
+									"// The server assigns the id; save it for follow-up requests (Postman / Bruno).",
 									"if (pm.response.code === 201) {",
 									"    pm.collectionVariables.set('destinationId', pm.response.json().id);",
 									"}"
