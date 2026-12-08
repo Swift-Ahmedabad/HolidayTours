@@ -1,0 +1,26 @@
+#extend("base"):
+    #export("title"):#(country.name) — HolidayTours#endexport
+    #export("body"):
+        <div class="breadcrumb">
+            <a href="/">Countries</a> / #(country.name)
+        </div>
+        <h1>#(country.name)</h1>
+        <p class="lead">Holiday destinations in #(country.name) (<span class="pill">#(country.isoCode)</span>).</p>
+
+        #if(count(destinations) == 0):
+            <div class="empty">No holiday destinations added for #(country.name) yet.</div>
+        #else:
+            <div class="grid">
+                #for(destination in destinations):
+                    <a class="card" href="/web/destinations/#(destination.id)">
+                        <h2>#(destination.name)</h2>
+                        <p>#(destination.summary)</p>
+                        <div class="meta">
+                            <span class="pill">#(destination.tourCount) tours</span>
+                        </div>
+                    </a>
+                #endfor
+            </div>
+        #endif
+    #endexport
+#endextend

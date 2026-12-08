@@ -47,6 +47,13 @@
       @TutorialReference(tutorial: "doc:06-WhatsNext")
    }
 
+   @Chapter(name: "Rendering HTML with Leaf") {
+      Add Vapor's **Leaf** templating engine, share a layout with `#extend` and `#export`, pass `Sendable` view contexts from controllers, and serve dynamic HTML pages alongside your JSON API.
+
+      @Image(source: "chapter-07-leaf", alt: "Mint rounded square with a leaf symbol paired with HTML code brackets and window cards")
+      @TutorialReference(tutorial: "doc:07-LeafRendering")
+   }
+
    @Resources {
       Explore the API reference and next-steps guide alongside the hands-on chapters.
 

@@ -33,6 +33,14 @@ curl -X POST http://127.0.0.1:8080/countries \
 
 Cross-cutting concerns are handled with Vapor **middleware** (interceptors): `RequestLoggingMiddleware`, `BearerTokenAuthMiddleware`, and built-in `CORSMiddleware`.
 
+## Server-rendered HTML (Leaf)
+
+Alongside the JSON API, **Leaf** renders browser-friendly HTML pages from `Resources/Views/`:
+
+- `GET /` — countries overview (`index.leaf`)
+- `GET /web/countries/:countryID` — holiday destinations for a country (`destinations.leaf`)
+- `GET /web/destinations/:destinationID` — tours at a destination (`tours.leaf`)
+
 ## API collection (Postman / REST clients)
 
 Ready-to-import request collections are in [`APIsCollection/`](APIsCollection/):
@@ -99,14 +107,15 @@ The `scripts/preview-docs.sh` script builds the `.doccarchive` (`swift package g
 ## Project layout
 
 ```
+Resources/Views/                # Leaf HTML templates (base, index, destinations, tours)
 Sources/HolidayTours/
   App.swift                     # @main entry point
-  configure.swift               # middleware + SQLite + migrations + routes
-  routes.swift                  # route registration (+ auth group)
+  configure.swift               # Leaf + middleware + SQLite + migrations + routes
+  routes.swift                  # route registration (+ WebController & auth group)
   Models/                       # Country, HolidayDestination, Tour
-  Controllers/                  # Countries/HolidayDestinations/Tours RouteCollections
+  Controllers/                  # Countries/HolidayDestinations/Tours + WebController
   Middleware/                   # RequestLoggingMiddleware, BearerTokenAuthMiddleware
   Migrations/                   # CreateCountry, CreateHolidayDestination, CreateTour, SeedData
   HolidayTours.docc/            # DocC catalog + interactive tutorial
-Tests/HolidayToursTests/        # XCTVapor smoke test
+Tests/HolidayToursTests/        # XCTVapor API + Leaf tests
 ```

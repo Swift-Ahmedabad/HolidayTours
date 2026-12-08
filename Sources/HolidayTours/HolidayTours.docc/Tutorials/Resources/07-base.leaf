@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>#import("title")</title>
+    <style>
+        /* System colors and responsive card layout omitted for brevity */
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="nav">
+            <a class="brand" href="/">HolidayTours</a>
+            <div class="nav-links">
+                <a href="/">Countries</a>
+                <a href="/countries">JSON API</a>
+            </div>
+        </nav>
+    </header>
+    <main>
+        #import("body")
+    </main>
+    <footer>
+        Rendered with Vapor &amp; Leaf
+    </footer>
+</body>
+</html>

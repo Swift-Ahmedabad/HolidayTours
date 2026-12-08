@@ -20,6 +20,8 @@ Country
 
 Reads of countries and destinations are public; tour reads and all `POST` create routes require `Authorization: Bearer <API_TOKEN>`. Creation returns `201 Created`.
 
+For browser-based exploration alongside the JSON API, `WebController` also renders HTML pages using **Leaf** (`Resources/Views/*.leaf`) at `/`, `/web/countries/:countryID`, and `/web/destinations/:destinationID`.
+
 Data is persisted in a **SQLite** database using **Fluent** (Vapor's ORM), created and populated by **migrations**. A **seed** migration inserts example data so the API returns results immediately.
 
 Cross-cutting concerns such as request logging and authentication are handled with Vapor **middleware** (interceptors): code that runs before and after your route handlers. The tutorial demonstrates a custom `RequestLoggingMiddleware`, a custom `BearerTokenAuthMiddleware`, and Vapor's built-in `CORSMiddleware`.

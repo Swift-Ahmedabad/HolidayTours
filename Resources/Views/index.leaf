@@ -1,0 +1,23 @@
+#extend("base"):
+    #export("title"):Countries — HolidayTours#endexport
+    #export("body"):
+        <h1>Countries</h1>
+        <p class="lead">Browse destinations and tours rendered directly from SQLite with Leaf.</p>
+
+        #if(count(countries) == 0):
+            <div class="empty">No countries have been seeded yet.</div>
+        #else:
+            <div class="grid">
+                #for(country in countries):
+                    <a class="card" href="/web/countries/#(country.id)">
+                        <h2>#(country.name)</h2>
+                        <div class="meta">
+                            <span class="pill">#(country.isoCode)</span>
+                            <span>#(country.destinationCount) destinations</span>
+                        </div>
+                    </a>
+                #endfor
+            </div>
+        #endif
+    #endexport
+#endextend

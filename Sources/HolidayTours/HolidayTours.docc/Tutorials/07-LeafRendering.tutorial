@@ -1,0 +1,170 @@
+@Tutorial(time: 30) {
+   @Intro(title: "Server-rendered HTML: templates & views with Leaf") {
+      Serve clean HTML pages directly from Vapor alongside your JSON API. You'll add **Leaf**, build a shared layout with `#extend` and `#export`, render lists of countries, holiday destinations, and tours using `Sendable` view contexts, and verify every HTML route with `XCTVapor`.
+
+      @Image(source: "chapter-07-leaf", alt: "Mint rounded square with a leaf symbol paired with HTML code brackets and window cards")
+   }
+
+   @Section(title: "Add Leaf to the package") {
+      @ContentAndMedia {
+         **Leaf** is Vapor's Swift-inspired templating engine. Unlike returning JSON (`[Country]`), a Leaf route renders an HTML `View` from a `.leaf` template file stored in `Resources/Views/`.
+
+         Keep your existing JSON routes (`/countries`, `/destinations/:id/tours`) untouched and expose browser-friendly HTML pages on `/` and `/web/...`.
+      }
+      @Steps {
+         @Step {
+            Start from `Package.swift` with Vapor, Fluent, and SQLite already configured.
+
+            @Code(name: "Package.swift", file: "07-package-01.swift")
+         }
+         @Step {
+            Add the `vapor/leaf` package dependency and link the `Leaf` product to the `HolidayTours` target. The new lines are highlighted.
+
+            @Code(name: "Package.swift", file: "07-package-02.swift")
+         }
+         @Step {
+            Before Leaf setup, `configure(_ app:)` wires up middleware, SQLite, migrations, and routes.
+
+            @Code(name: "configure.swift", file: "07-configure-01.swift")
+         }
+         @Step {
+            Import `Leaf`, call `app.views.use(.leaf)`, and fall back to the package's `Resources/Views/` via `#filePath` if the current working directory doesn't contain it (for example, when running from Xcode's `DerivedData`). The new lines are highlighted.
+
+            @Code(name: "configure.swift", file: "07-configure-02.swift")
+         }
+      }
+   }
+
+   @Section(title: "Build a shared layout and templates") {
+      @ContentAndMedia {
+         Leaf templates mix standard HTML with `#`-prefixed tags:
+
+         - `#extend("base")` and `#export("body")` share a single HTML shell across pages without repeating `<head>` or navigation markup.
+         - `#import("body")` in `Resources/Views/base.leaf` marks where each child template injects its content.
+         - `#for(country in countries)` loops over arrays, `#if(count(countries) == 0)` handles empty states, and `#(country.name)` interpolates properties safely (HTML-escaped by default).
+      }
+      @Steps {
+         @Step {
+            Create `Resources/Views/base.leaf` with the shared header, footer, and `#import("title")` / `#import("body")` slots.
+
+            @Code(name: "base.leaf", file: "07-base.leaf")
+         }
+         @Step {
+            Create `Resources/Views/index.leaf` to extend `base` and list every seeded country with its ISO badge and destination count.
+
+            @Code(name: "index.leaf", file: "07-index.leaf")
+         }
+         @Step {
+            Create `Resources/Views/destinations.leaf` for `/web/countries/:countryID`, linking each destination card to its tours page.
+
+            @Code(name: "destinations.leaf", file: "07-destinations.leaf")
+         }
+         @Step {
+            Create `Resources/Views/tours.leaf` for `/web/destinations/:destinationID` to display formatted prices and tour durations.
+
+            @Code(name: "tours.leaf", file: "07-tours.leaf")
+         }
+      }
+   }
+
+   @Section(title: "Render templates from WebController") {
+      @ContentAndMedia {
+         Passing raw Fluent `Model` classes straight into templates can trigger lazy-loading errors or require extra formatting in HTML. Instead, map queried models into lightweight `Encodable & Sendable` view-context structs (`CountryRow`, `DestinationRow`, `TourRow`).
+
+         Returning `try await req.view.render("index", IndexContext(countries: rows))` produces an async `View` response with `Content-Type: text/html`. Eager-loading `.with(\.$destinations)` keeps query counts low even as the catalog grows.
+      }
+      @Steps {
+         @Step {
+            Create `Sources/HolidayTours/Controllers/WebController.swift` with handlers for `GET /`, `GET /web/countries/:countryID`, and `GET /web/destinations/:destinationID`.
+
+            @Code(name: "WebController.swift", file: "07-web-controller.swift")
+         }
+         @Step {
+            Start from `routes(_ app:)` with only the JSON REST API registered.
+
+            @Code(name: "routes.swift", file: "07-routes-01.swift")
+         }
+         @Step {
+            Register `WebController()` directly on `app` so the public HTML catalog sits cleanly alongside the JSON endpoints. The new lines are highlighted.
+
+            @Code(name: "routes.swift", file: "07-routes-02.swift")
+         }
+      }
+   }
+
+   @Section(title: "Preview in a browser and test") {
+      @ContentAndMedia {
+         Launch the Vapor server and open `http://127.0.0.1:8080/` in your browser, or inspect the rendered HTML with `curl -i`. Because `Tests/HolidayToursTests/HolidayToursTests.swift` uses `XCTVapor`, you can assert on both HTTP status, `Content-Type: text/html`, and the rendered page content.
+      }
+      @Steps {
+         @Step {
+            Serve the app and request the root, country, and destination pages.
+
+            @Code(name: "curl-leaf.sh", file: "07-curl-leaf.sh")
+         }
+         @Step {
+            Verify Leaf rendering in `HolidayToursTests.swift` and run `swift test`.
+
+            @Code(name: "HolidayToursTests.swift", file: "07-leaf-tests.swift")
+         }
+      }
+   }
+
+   @Assessments {
+      @MultipleChoice {
+         Where does Vapor look for `"index"` when calling `req.view.render("index", context)` with default configuration?
+
+         @Choice(isCorrect: true) {
+            `Resources/Views/index.leaf` relative to the application's working directory.
+
+            @Justification(reaction: "Correct!") {
+               `app.views.use(.leaf)` reads `.leaf` templates from `app.directory.viewsDirectory`, which defaults to `Resources/Views/`.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            `Sources/HolidayTours/Views/index.html` compiled into the Swift binary.
+
+            @Justification(reaction: "Not quite.") {
+               Leaf loads `.leaf` files from `Resources/Views/` at runtime so templates can be edited without recompiling Swift.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            `Sources/HolidayTours/HolidayTours.docc/index.leaf`.
+
+            @Justification(reaction: "Try again.") {
+               `HolidayTours.docc` is for DocC documentation; Leaf templates belong in `Resources/Views/`.
+            }
+         }
+      }
+
+      @MultipleChoice {
+         How do `index.leaf`, `destinations.leaf`, and `tours.leaf` reuse the `<head>` styles, navigation bar, and footer defined in `base.leaf`?
+
+         @Choice(isCorrect: false) {
+            By importing CSS inside `WebController` and concatenating HTML strings in Swift.
+
+            @Justification(reaction: "Not quite.") {
+               Leaf handles layout composition cleanly inside the `.leaf` templates themselves.
+            }
+         }
+
+         @Choice(isCorrect: true) {
+            Child templates wrap their sections in `#extend("base")` + `#export("title")` / `#export("body")`, and `base.leaf` places them with `#import(...)`.
+
+            @Justification(reaction: "Exactly right!") {
+               `#extend` / `#export` / `#import` lets every page share one HTML shell while swapping page-specific title and body blocks.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            By calling `req.view.render("base")` twice inside every route handler.
+
+            @Justification(reaction: "Try again.") {
+               Each route renders only its child template (`"index"`, `"destinations"`, `"tours"`), which extends `"base"` automatically.
+            }
+         }
+      }
+   }
+}

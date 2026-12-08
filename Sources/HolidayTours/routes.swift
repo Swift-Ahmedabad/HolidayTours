@@ -6,6 +6,9 @@ func routes(_ app: Application) throws {
         "Hello, world!"
     }
 
+    // 🍃 HTML pages rendered with Leaf (`GET /`, `/web/countries/:id`, `/web/destinations/:id`).
+    try app.register(collection: WebController())
+
     // 🔐 Auth for protected routes: reads of tours + all write (POST) routes.
     let apiToken = Environment.get("API_TOKEN") ?? "secret"
     let authenticated = app.grouped(BearerTokenAuthMiddleware(token: apiToken))

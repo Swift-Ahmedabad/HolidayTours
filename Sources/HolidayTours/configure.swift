@@ -1,8 +1,25 @@
 import Fluent
 import FluentSQLiteDriver
+import Leaf
 import Vapor
 
 public func configure(_ app: Application) async throws {
+    // MARK: - Views (Leaf)
+
+    // Renders `.leaf` templates from `Resources/Views/` (falling back to the package root when launched from Xcode DerivedData).
+    if !FileManager.default.fileExists(atPath: app.directory.viewsDirectory) {
+        let packageViews = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/Views/")
+            .path
+        if FileManager.default.fileExists(atPath: packageViews) {
+            app.directory.viewsDirectory = packageViews
+        }
+    }
+    app.views.use(.leaf)
+
     // MARK: - Middleware (intercepts)
 
     // Order matters: middleware listed first runs first on the way in,

@@ -11,6 +11,12 @@ final class HolidayToursTests: XCTestCase {
             try await app.asyncShutdown()
             try? FileManager.default.removeItem(atPath: tmp)
         }
+        // Point Leaf at the package's `Resources/Views/` directory even when tests run outside the package root.
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        app.directory.viewsDirectory = packageRoot.appendingPathComponent("Resources/Views/").path
         try await configure(app)
         return app
     }
@@ -43,6 +49,41 @@ final class HolidayToursTests: XCTestCase {
                 XCTAssertEqual(res.status, .created)
                 XCTAssertTrue(res.body.string.contains("Spain"))
                 XCTAssertTrue(res.body.string.contains("ES"))
+            }
+        )
+    }
+
+    func testHomePageRendersLeafHTML() async throws {
+        let app = try await makeApp()
+        try await app.testable().test(.GET, "/", afterResponse: { res async in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertEqual(res.headers.contentType, .html)
+            XCTAssertTrue(res.body.string.contains("<title>Countries"))
+            XCTAssertTrue(res.body.string.contains("France"))
+            XCTAssertTrue(res.body.string.contains("/web/countries/11111111-1111-1111-1111-111111111111"))
+        })
+    }
+
+    func testDestinationsAndToursPagesRenderLeafHTML() async throws {
+        let app = try await makeApp()
+        try await app.testable().test(
+            .GET,
+            "/web/countries/11111111-1111-1111-1111-111111111111",
+            afterResponse: { res async in
+                XCTAssertEqual(res.status, .ok)
+                XCTAssertEqual(res.headers.contentType, .html)
+                XCTAssertTrue(res.body.string.contains("Paris"))
+            }
+        )
+
+        try await app.testable().test(
+            .GET,
+            "/web/destinations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            afterResponse: { res async in
+                XCTAssertEqual(res.status, .ok)
+                XCTAssertEqual(res.headers.contentType, .html)
+                XCTAssertTrue(res.body.string.contains("Paris in a Day"))
+                XCTAssertTrue(res.body.string.contains("$129.00"))
             }
         )
     }
