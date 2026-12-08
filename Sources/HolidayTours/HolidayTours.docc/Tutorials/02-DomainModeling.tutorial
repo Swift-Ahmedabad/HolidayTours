@@ -2,7 +2,7 @@
    @Intro(title: "Three models, one tree: countries → destinations → tours") {
       Model your domain with **Fluent** `Model`s. We'll create `Country`, `HolidayDestination`, and `Tour`, wire up the one-to-many relationships, and learn which property wrappers to reach for. The same types will later map to SQLite tables.
 
-      @Image(source: "chapter-02-domain-modeling", alt: "Three connected model cards showing a globe, a beach umbrella and a compass")
+      @Image(source: "chapter-02-domain-modeling", alt: "Three connected rounded squares showing globe, map pin, and airplane symbols")
    }
 
    @Section(title: "The shape of the data") {

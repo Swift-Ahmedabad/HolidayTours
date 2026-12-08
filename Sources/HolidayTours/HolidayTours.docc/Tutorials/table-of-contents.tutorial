@@ -8,42 +8,42 @@
    @Chapter(name: "Getting started") {
       Scaffold a SwiftPM executable, add Vapor, and serve your first `Hello, world!` HTTP response on port 8080.
 
-      @Image(source: "chapter-01-getting-started", alt: "Terminal window with a rising Vapor droplet, a paper plane and a coffee cup")
+      @Image(source: "chapter-01-getting-started", alt: "Blue rounded square with a terminal symbol, paired with a Swift badge and code brackets")
       @TutorialReference(tutorial: "doc:01-GettingStarted")
    }
 
    @Chapter(name: "Modeling countries, destinations & tours") {
       Define `Country`, `HolidayDestination`, and `Tour` as Fluent `Model`s with `@ID`, `@Field`, `@Parent`, and `@Children` relationships.
 
-      @Image(source: "chapter-02-domain-modeling", alt: "Three connected model cards showing a globe, a beach umbrella and a compass")
+      @Image(source: "chapter-02-domain-modeling", alt: "Three connected rounded squares showing globe, map pin, and airplane symbols")
       @TutorialReference(tutorial: "doc:02-DomainModeling")
    }
 
    @Chapter(name: "Listing & creating countries, destinations & tours") {
       Build `RouteCollection` controllers for `GET` reads and `POST` creates with request DTOs, validation, and `201 Created` responses.
 
-      @Image(source: "chapter-03-routing", alt: "An HTTP envelope travelling a winding path past signposts toward a JSON document")
+      @Image(source: "chapter-03-routing", alt: "Green rounded square with curly braces linked to routing branch and request-response arrow symbols")
       @TutorialReference(tutorial: "doc:03-Routing")
    }
 
    @Chapter(name: "Persisting with SQLite, Fluent & SQL") {
       Connect SQLite, write schema and seed migrations, run `autoMigrate()`, and inspect queries with `sqlite3` and `SQLKit`.
 
-      @Image(source: "chapter-04-sqlite", alt: "Stacked database cylinders with a sprouting seed, a table grid and a SQL ribbon")
+      @Image(source: "chapter-04-sqlite", alt: "Teal rounded square with a database cylinder symbol alongside table cells and search badges")
       @TutorialReference(tutorial: "doc:04-SQLite")
    }
 
    @Chapter(name: "Middleware, logging & auth") {
       Configure SwiftLog, add `RequestLoggingMiddleware` and `CORSMiddleware` globally, and protect routes with `BearerTokenAuthMiddleware`.
 
-      @Image(source: "chapter-05-middleware", alt: "A request packet passing through translucent interceptor layers with lock and log icons")
+      @Image(source: "chapter-05-middleware", alt: "Layered orange rounded squares with a lock-shield symbol and a log inspector badge")
       @TutorialReference(tutorial: "doc:05-Middleware")
    }
 
    @Chapter(name: "What to explore next") {
       Extend your API with updates, deletes, pagination, eager loading, user accounts, XCTVapor tests, OpenAPI, and deployment.
 
-      @Image(source: "chapter-06-whats-next", alt: "A traveller at a fork in the road with signposts, sunrise mountains and an open map")
+      @Image(source: "chapter-06-whats-next", alt: "Purple rounded square with a sparkles symbol paired with signpost and checkmark seal badges")
       @TutorialReference(tutorial: "doc:06-WhatsNext")
    }
 

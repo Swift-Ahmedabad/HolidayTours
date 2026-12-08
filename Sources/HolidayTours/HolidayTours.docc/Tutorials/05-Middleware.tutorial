@@ -2,7 +2,7 @@
    @Intro(title: "Every request passes through: logging & auth") {
       Intercept every request and response with **middleware**. You'll configure **logging**, build a custom `RequestLoggingMiddleware` and `BearerTokenAuthMiddleware`, register global middleware, add Vapor's built-in `CORSMiddleware`, and protect specific routes with a per-route group. Reads of countries and destinations stay public; **tours reads and all `POST` create routes are protected**.
 
-      @Image(source: "chapter-05-middleware", alt: "A request packet passing through translucent interceptor layers with lock and log icons")
+      @Image(source: "chapter-05-middleware", alt: "Layered orange rounded squares with a lock-shield symbol and a log inspector badge")
    }
 
    @Section(title: "What is middleware (an interceptor)?") {

@@ -2,7 +2,7 @@
    @Intro(title: "HTTP in, JSON out: listing & creating the catalog") {
       Expose your models as a JSON API. You'll build `RouteCollection`s for reading **and** creating resources, learn how Vapor maps HTTP methods and paths to handlers, and try every endpoint with `curl`. Because models conform to `Content`, returning them serializes to JSON automatically, and request bodies decode from JSON.
 
-      @Image(source: "chapter-03-routing", alt: "An HTTP envelope travelling a winding path past signposts toward a JSON document")
+      @Image(source: "chapter-03-routing", alt: "Green rounded square with curly braces linked to routing branch and request-response arrow symbols")
    }
 
    @Section(title: "The REST API you'll build") {

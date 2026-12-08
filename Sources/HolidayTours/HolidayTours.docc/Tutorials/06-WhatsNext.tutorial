@@ -2,7 +2,7 @@
    @Intro(title: "The road ahead: extending HolidayTours") {
       You've built a complete Vapor app: a SQLite-backed travel catalog with read + create APIs, middleware for logging and auth, and hands-on SQL. Here are concrete directions to take it further. Where a step evolves the same file, the changed lines are highlighted. The full reference catalog with links lives in <doc:WhatToExploreNext>.
 
-      @Image(source: "chapter-06-whats-next", alt: "A traveller at a fork in the road with signposts, sunrise mountains and an open map")
+      @Image(source: "chapter-06-whats-next", alt: "Purple rounded square with a sparkles symbol paired with signpost and checkmark seal badges")
    }
 
    @Section(title: "Polish the API") {

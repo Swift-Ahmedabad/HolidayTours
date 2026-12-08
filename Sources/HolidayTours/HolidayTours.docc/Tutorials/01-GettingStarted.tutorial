@@ -2,7 +2,7 @@
    @Intro(title: "Getting started with Vapor") {
       Create an empty Swift package, add Vapor, and serve your first HTTP response. By the end of this chapter you'll have a server listening on `127.0.0.1:8080` that answers `Hello, world!`.
 
-      @Image(source: "chapter-01-getting-started", alt: "Terminal window with a rising Vapor droplet, a paper plane and a coffee cup")
+      @Image(source: "chapter-01-getting-started", alt: "Blue rounded square with a terminal symbol, paired with a Swift badge and code brackets")
    }
 
    @Section(title: "Install the Swift toolchain") {

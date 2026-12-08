@@ -2,7 +2,7 @@
    @Intro(title: "Making it stick: SQLite, Fluent & SQL") {
       Wire your models to a **SQLite** database. You'll add `Fluent` and `FluentSQLiteDriver`, write **migrations** that create the `countries`, `holiday_destinations`, and `tours` tables, add a **seed** migration with example data, enable `autoMigrate()`, and then inspect and query the database with SQL.
 
-      @Image(source: "chapter-04-sqlite", alt: "Stacked database cylinders with a sprouting seed, a table grid and a SQL ribbon")
+      @Image(source: "chapter-04-sqlite", alt: "Teal rounded square with a database cylinder symbol alongside table cells and search badges")
    }
 
    @Section(title: "Add Fluent & the SQLite driver") {
