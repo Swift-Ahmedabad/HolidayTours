@@ -54,6 +54,20 @@
       @TutorialReference(tutorial: "doc:07-LeafRendering")
    }
 
+   @Chapter(name: "Deploy app") {
+      Cross-compile `HolidayTours` on macOS into a single statically linked Linux binary with the **Static Linux SDK**, copy it alongside `Resources/`, and run it via `systemd`.
+
+      @Image(source: "chapter-08-static-linux", alt: "Indigo rounded square with a compiled CPU chip symbol paired with a terminal badge and a server upload badge")
+      @TutorialReference(tutorial: "doc:08-StaticLinuxDeployment")
+   }
+
+   @Chapter(name: "Deploying with Docker") {
+      Package HolidayTours in a multi-stage `Dockerfile`, persist SQLite in a named volume, and launch the server with `docker compose`.
+
+      @Image(source: "chapter-09-docker", alt: "Sky-blue rounded square with stacked shipping containers paired with a cloud upload badge and a gear badge")
+      @TutorialReference(tutorial: "doc:09-DockerDeployment")
+   }
+
    @Resources {
       Explore the API reference and next-steps guide alongside the hands-on chapters.
 

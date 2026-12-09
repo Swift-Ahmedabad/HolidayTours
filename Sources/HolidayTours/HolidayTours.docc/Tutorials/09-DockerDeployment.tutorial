@@ -1,0 +1,131 @@
+@Tutorial(time: 25) {
+   @Intro(title: "Deploying with Docker and Docker Compose") {
+      Package HolidayTours into a lean Linux container ready to deploy anywhere. You'll add a `.dockerignore`, write a multi-stage `Dockerfile` tailored for Swift 6.4 and Leaf views, wire up persistent SQLite storage with `docker-compose.yml`, and verify the running container.
+
+      @Image(source: "chapter-09-docker", alt: "Sky-blue rounded square with stacked shipping containers paired with a cloud upload badge and a gear badge")
+   }
+
+   @Section(title: "Exclude local artifacts with .dockerignore") {
+      @ContentAndMedia {
+         Before Docker builds an image, it sends the project directory (the **build context**) to the Docker daemon. Excluding `.build/`, `.swiftpm/`, `.git/`, Xcode files, and local `*.sqlite` databases keeps builds fast and prevents macOS artifacts from leaking into your Linux image.
+      }
+      @Steps {
+         @Step {
+            Create `.dockerignore` at the package root alongside `Package.swift`.
+
+            @Code(name: ".dockerignore", file: "09-dockerignore.txt")
+         }
+      }
+   }
+
+   @Section(title: "Write a multi-stage Dockerfile") {
+      @ContentAndMedia {
+         The full Swift toolchain image is large because it includes the compiler and build tools. A **multi-stage build** compiles `HolidayTours` in a `swift:6.4-noble` builder stage and copies only the release binary, backtracer, and `Resources/` (Leaf `.leaf` templates) into a minimal `ubuntu:noble` runtime stage.
+
+         Copying `Package.*` and running `swift package resolve` before `COPY . .` lets Docker cache resolved SwiftPM dependencies whenever your manifest hasn't changed.
+      }
+      @Steps {
+         @Step {
+            Start `Dockerfile` with the `build` stage: install `libjemalloc-dev`, resolve dependencies first for layer caching, build `HolidayTours` in release mode with `--static-swift-stdlib` and `-Xlinker -ljemalloc`, and stage the executable, `swift-backtrace-static`, and `Resources/`.
+
+            @Code(name: "Dockerfile", file: "09-dockerfile-01.dockerfile")
+         }
+         @Step {
+            Add the `ubuntu:noble` runtime stage: install `libjemalloc2`, `ca-certificates`, and `tzdata`, create a non-root `vapor` user, configure `SWIFT_BACKTRACE` and `DATABASE_PATH=/data/holiday-tours.sqlite`, declare `VOLUME ["/data"]`, expose port `8080`, and start the server bound to `0.0.0.0`. The new lines are highlighted.
+
+            @Code(name: "Dockerfile", file: "09-dockerfile-02.dockerfile")
+         }
+      }
+   }
+
+   @Section(title: "Orchestrate with Docker Compose") {
+      @ContentAndMedia {
+         `docker-compose.yml` turns build options, port bindings, environment variables, and persistent storage into a single repeatable command.
+
+         Mounting the named volume `holiday-tours-data` at `/data` ensures your SQLite database (`DATABASE_PATH=/data/holiday-tours.sqlite`) survives container restarts and image rebuilds, while `API_TOKEN` (defaulting to `secret`) and `LOG_LEVEL` stay configurable from the host environment.
+      }
+      @Steps {
+         @Step {
+            Create `docker-compose.yml` at the package root to build the `app` service, map `${PORT:-8080}:8080`, inject `LOG_LEVEL`, `API_TOKEN`, and `DATABASE_PATH`, and mount `holiday-tours-data` onto `/data`.
+
+            @Code(name: "docker-compose.yml", file: "09-docker-compose.yml")
+         }
+      }
+   }
+
+   @Section(title: "Build, run, and verify the deployment") {
+      @ContentAndMedia {
+         Launch the stack with `docker compose up --build -d`, then test the JSON API, Leaf HTML pages, and SQLite persistence across a container restart. (For production deployments, override `API_TOKEN` in your environment instead of using the default `secret`.)
+      }
+      @Steps {
+         @Step {
+            Build the container image, start the service in the background, and inspect the startup logs (or run the equivalent `docker build` / `docker run` commands directly).
+
+            @Code(name: "run-docker.sh", file: "09-docker-compose-run.sh")
+         }
+         @Step {
+            Verify public reads, Leaf HTML rendering, an authenticated `POST` (using the default `secret` token), and persistence across `docker compose restart app`.
+
+            @Code(name: "verify-docker.sh", file: "09-docker-verify.sh")
+         }
+      }
+   }
+
+   @Assessments {
+      @MultipleChoice {
+         Why does the `Dockerfile` copy `Package.*` and run `swift package resolve` before `COPY . .`?
+
+         @Choice(isCorrect: true) {
+            So Docker can cache the resolved SwiftPM dependencies layer and skip re-fetching packages when only Swift source files change.
+
+            @Justification(reaction: "Spot on!") {
+               Docker invalidates cached layers from the first modified instruction onward. Isolating `Package.swift` and `Package.resolved` keeps dependency resolution cached across source edits.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because `swift build` refuses to compile on Linux unless `swift package resolve` ran in a separate `WORKDIR`.
+
+            @Justification(reaction: "Not quite.") {
+               `swift build` resolves dependencies automatically if needed; separating `COPY ./Package.* ./` is purely a Docker layer-caching optimization.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            To strip `vapor` and `fluent` out of the final binary.
+
+            @Justification(reaction: "Try again.") {
+               All linked package products are compiled into the `HolidayTours` binary; the multi-stage copy into `ubuntu:noble` is what removes the Swift compiler and build cache from the final image.
+            }
+         }
+      }
+
+      @MultipleChoice {
+         Why does `docker-compose.yml` mount a named volume at `/data` and set `DATABASE_PATH=/data/holiday-tours.sqlite`?
+
+         @Choice(isCorrect: false) {
+            Because SQLite cannot open files inside `/app` when running on Ubuntu.
+
+            @Justification(reaction: "Not quite.") {
+               SQLite can write to any directory owned by `vapor`, but anything stored inside the container's writable layer is lost when the container is recreated.
+            }
+         }
+
+         @Choice(isCorrect: true) {
+            So the SQLite database lives outside the ephemeral container filesystem and persists across container restarts and image upgrades.
+
+            @Justification(reaction: "Exactly right!") {
+               Mounting `holiday-tours-data:/data` stores `holiday-tours.sqlite` in a Docker-managed volume owned by `vapor`, preserving your data whenever you rebuild or recreate the `app` container.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because Leaf templates are loaded from `/data` instead of `Resources/Views/`.
+
+            @Justification(reaction: "Try again.") {
+               Leaf templates are copied read-only into `/app/Resources/Views/` during the image build; `/data` is dedicated to persistent SQLite storage.
+            }
+         }
+      }
+   }
+}

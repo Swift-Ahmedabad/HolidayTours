@@ -1,0 +1,19 @@
+[Unit]
+Description=HolidayTours Vapor Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=holidaytours
+Group=holidaytours
+WorkingDirectory=/opt/holiday-tours
+Environment=LOG_LEVEL=info
+Environment=API_TOKEN=secret
+Environment=DATABASE_PATH=/var/lib/holiday-tours/holiday-tours.sqlite
+ExecStart=/opt/holiday-tours/HolidayTours serve --env production --hostname 0.0.0.0 --port 8080
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

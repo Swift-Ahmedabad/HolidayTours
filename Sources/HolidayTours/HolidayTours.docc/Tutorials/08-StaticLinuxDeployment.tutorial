@@ -1,0 +1,128 @@
+@Tutorial(time: 20) {
+   @Intro(title: "Deploy app with the Static Linux SDK") {
+      Cross-compile `HolidayTours` right from macOS into a single, self-contained Linux executable — no Linux VM or Swift runtime needed on the destination server. You'll install the open-source Swift toolchain and **Static Linux SDK**, build a statically linked binary for `x86_64` or `aarch64` Linux, ship it alongside `Resources/`, and manage it with `systemd`.
+
+      @Image(source: "chapter-08-static-linux", alt: "Indigo rounded square with a compiled CPU chip symbol paired with a terminal badge and a server upload badge")
+   }
+
+   @Section(title: "Install the open-source toolchain and Static Linux SDK") {
+      @ContentAndMedia {
+         On macOS, cross-compiling with the **Static Linux SDK** requires an open-source Swift toolchain from [swift.org](https://www.swift.org/install/) (such as via **Swiftly**) rather than Xcode's bundled Apple toolchain, and the SDK version must match your Swift toolchain version.
+
+         The SDK ships `musl`-based `x86_64` and `aarch64` targets so every Swift and C dependency — including SQLite via `sqlite-nio` — links statically into one portable Linux binary.
+      }
+      @Steps {
+         @Step {
+            Install Swift 6.4.3 with `swiftly`, install the matching Static Linux SDK artifact bundle with its `--checksum`, and verify both `musl` targets appear in `swift sdk list`.
+
+            @Code(name: "install-static-sdk.sh", file: "08-install-static-sdk.sh")
+         }
+      }
+   }
+
+   @Section(title: "Cross-compile a static Linux binary") {
+      @ContentAndMedia {
+         Passing `--swift-sdk x86_64-swift-linux-musl` (or `aarch64-swift-linux-musl` for ARM64 hosts) instructs SwiftPM to cross-compile and statically link `HolidayTours` on macOS. Adding `-Xlinker -s` strips debug symbols to keep the uploaded binary small.
+
+         Because the resulting executable has no shared-library dependencies (not even `glibc` or `libswiftCore.so`), it runs on virtually any modern Linux distribution — including minimal Debian, Ubuntu, or Alpine servers.
+      }
+      @Steps {
+         @Step {
+            Build `HolidayTours` in release mode for your server's CPU architecture and inspect the output binary with `file` to confirm it is a statically linked ELF executable.
+
+            @Code(name: "build-static-linux.sh", file: "08-build-static-linux.sh")
+         }
+      }
+   }
+
+   @Section(title: "Ship the binary and Leaf templates to Linux") {
+      @ContentAndMedia {
+         Even though all Swift code is compiled into a single binary, **Leaf** loads `.leaf` templates from `Resources/Views/` at runtime relative to the server's working directory.
+
+         Copy both `HolidayTours` and `Resources/` to `/opt/holiday-tours` on your Linux host, and point `DATABASE_PATH` to a writable data directory like `/var/lib/holiday-tours/holiday-tours.sqlite`.
+      }
+      @Steps {
+         @Step {
+            Stage the binary and `Resources/` directory, sync them to your Linux server with `rsync`, and set up a dedicated `holidaytours` user and SQLite directory.
+
+            @Code(name: "deploy-static-bundle.sh", file: "08-deploy-static-bundle.sh")
+         }
+      }
+   }
+
+   @Section(title: "Manage the process with systemd and verify") {
+      @ContentAndMedia {
+         Register a `systemd` unit so the Vapor server starts automatically on boot, restarts on failure, and writes structured logs to `journald`. Once it's running, verify both JSON and Leaf routes — or continue to Chapter 9 if you prefer packaging and orchestrating deployments with **Docker**.
+      }
+      @Steps {
+         @Step {
+            Save `/etc/systemd/system/holiday-tours.service` on the Linux server with `WorkingDirectory=/opt/holiday-tours` (so Leaf finds `Resources/Views/`) and your environment variables (`DATABASE_PATH`, `LOG_LEVEL`, and `API_TOKEN`).
+
+            @Code(name: "holiday-tours.service", file: "08-holiday-tours.service")
+         }
+         @Step {
+            Enable and start the service with `systemctl`, inspect logs with `journalctl`, and test public JSON, Leaf HTML, and authenticated `POST` endpoints.
+
+            @Code(name: "verify-static-deploy.sh", file: "08-verify-static-deploy.sh")
+         }
+      }
+   }
+
+   @Assessments {
+      @MultipleChoice {
+         Why do you use an open-source Swift toolchain from `swift.org` (via `swiftly`) instead of Xcode's built-in toolchain when cross-compiling with the Static Linux SDK on macOS?
+
+         @Choice(isCorrect: true) {
+            Static Linux cross-compilation on macOS requires the matching `swift.org` open-source toolchain; Xcode's Apple toolchain does not match the Static Linux SDK modules.
+
+            @Justification(reaction: "Spot on!") {
+               Swift's Static Linux SDK artifact bundle must match the exact open-source Swift toolchain version (`swiftly use 6.4.3`). Using Xcode's toolchain causes Swift module version mismatches when targeting Linux.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because Xcode cannot compile SwiftPM packages that depend on `Vapor`.
+
+            @Justification(reaction: "Not quite.") {
+               Xcode compiles and runs `HolidayTours` natively on macOS just fine; the open-source toolchain is specifically needed for cross-compiling to Linux with `--swift-sdk`.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            Because `swiftly` automatically installs Docker in the background.
+
+            @Justification(reaction: "Try again.") {
+               The Static Linux SDK works completely without Docker by cross-compiling directly from macOS against Musl Linux headers and static libraries.
+            }
+         }
+      }
+
+      @MultipleChoice {
+         Which runtime files must be deployed to `/opt/holiday-tours` on the Linux server alongside the statically linked `HolidayTours` executable?
+
+         @Choice(isCorrect: false) {
+            `libswiftCore.so`, `libsqlite3.so`, and `.build/release/`.
+
+            @Justification(reaction: "Not quite.") {
+               Static linking against `musl` embeds the Swift runtime and SQLite (`sqlite-nio`) directly inside the `HolidayTours` binary, so no `.so` libraries or `.build/` directory are needed.
+            }
+         }
+
+         @Choice(isCorrect: true) {
+            The `Resources/` directory containing the `.leaf` templates, with `WorkingDirectory` set to `/opt/holiday-tours`.
+
+            @Justification(reaction: "Exactly right!") {
+               Leaf reads `.leaf` templates from `Resources/Views/` at runtime, so copying `Resources/` next to the binary (and running with `WorkingDirectory=/opt/holiday-tours`) lets HTML pages render properly.
+            }
+         }
+
+         @Choice(isCorrect: false) {
+            `Package.swift` and `Sources/HolidayTours/`, so the server can recompile on boot.
+
+            @Justification(reaction: "Try again.") {
+               The Linux server runs the precompiled static binary directly and needs neither Swift source files nor a Swift compiler installed.
+            }
+         }
+      }
+   }
+}

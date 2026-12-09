@@ -1,0 +1,13 @@
+.build/
+.swiftpm/
+.git/
+.gitignore
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.doccarchive
+.docc/
+.DS_Store

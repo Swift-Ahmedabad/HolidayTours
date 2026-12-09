@@ -1,0 +1,18 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: holiday-tours:latest
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      API_TOKEN: ${API_TOKEN:-secret}
+      DATABASE_PATH: ${DATABASE_PATH:-/data/holiday-tours.sqlite}
+    volumes:
+      - holiday-tours-data:/data
+    restart: unless-stopped
+
+volumes:
+  holiday-tours-data:
